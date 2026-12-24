@@ -38,26 +38,35 @@ bun run prepush
 
 ## Architecture
 
-All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified Google Firebase ID token on `ALLOWLIST_EMAILS`.
+Domain Lingo supports two runtime modes from the same React PWA codebase, with **zero backend AI cost** (cards are generated externally via your own Gemini / ChatGPT prompt or the `/domain-lingo-deck` skill and imported as JSON):
+
+- **Zero-GCP Local Player (GitHub Pages / Offline HTML)**: Runs 100% in the browser with strictly in-memory state per tab (no backend, no sign-in, no `localStorage` card persistence).
+- **Self-Host Cloud Run (Zero-Trust BFF)**: All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified Google Firebase ID token on `ALLOWLIST_EMAILS`.
 
 ```mermaid
 flowchart LR
-    subgraph Client["PWA (React + Vite)"]
-      UI["Home / Study / Vocab"] --> Hooks["useStudyApp + SRS"]
-      UI -. "youtube-nocookie (±3s)" .-> YT["YouTube"]
+    subgraph BYOAI["1. Content Creation (BYO-AI)"]
+      AI["Gemini / ChatGPT / AI Studio\n(or /domain-lingo-deck Skill)"]
     end
 
-    subgraph BFF["Cloud Run · Express BFF"]
+    subgraph Client["2. PWA Client (React 19 + Vite)"]
+      UI["Home / Study / Vocab"] --> Hooks["useStudyApp + Leitner SRS"]
+      UI -. "youtube-nocookie (±3s)" .-> YT["YouTube Embed"]
+      Hooks -->|"Zero-GCP Mode\n(GitHub Pages / Offline HTML)"| Mem[("In-Memory Tab State\n(+ JSON Backup)")]
+    end
+
+    subgraph BFF["3. Optional Self-Host · Cloud Run Express BFF"]
       MW["Security · Rate Limit · Auth"] --> Routes["study · source"]
       Routes --> Services["config · validators"]
     end
 
-    subgraph Cloud["Google Cloud"]
+    subgraph Cloud["Google Cloud (Self-Host)"]
       FBAuth["Firebase Auth"]
-      FS[("Firestore (Deny-All Rules)")]
+      FS[("Firestore\n(Deny-All Client Rules)")]
     end
 
-    Hooks -->|"Bearer ID Token"| MW
+    AI -->|"Copy Prompt → Paste JSON"| UI
+    Hooks -->|"Self-Host Mode\n(Bearer ID Token)"| MW
     MW -. "verifyIdToken" .-> FBAuth
     Routes -->|"Admin SDK (ownerId)"| FS
 ```
