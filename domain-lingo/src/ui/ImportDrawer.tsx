@@ -20,6 +20,7 @@ import {
   buildExternalAiPrompt,
   getDefaultTopicForLanguage,
   PRESET_TOPICS,
+  type PromptCardCount,
 } from './promptTemplate';
 
 const SAMPLE_JSON = JSON.stringify(
@@ -70,6 +71,7 @@ export function ImportDrawer({
   const [allowDirectVideo, setAllowDirectVideo] = useState(false);
   const [showCostTooltip, setShowCostTooltip] = useState(false);
   const [cardCount, setCardCount] = useState(20);
+  const [promptCardCount, setPromptCardCount] = useState<PromptCardCount>('auto');
   const [topicHint, setTopicHint] = useState('');
   const [promptTopic, setPromptTopic] = useState(() =>
     getDefaultTopicForLanguage(defaultLanguage)
@@ -143,7 +145,7 @@ export function ImportDrawer({
     const promptText = buildExternalAiPrompt(
       language,
       youtubeUrl,
-      cardCount,
+      promptCardCount,
       promptTopic
     );
     try {
@@ -616,6 +618,42 @@ export function ImportDrawer({
                   placeholder="或輸入自訂標籤（例：AI Engineering）"
                   className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
                 />
+              </div>
+
+              {/* Prompt Card Count Picker (AI Auto vs Explicit Count) */}
+              <div>
+                <p className="mb-1 text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-300/90">
+                  產出卡片張數
+                </p>
+                <div
+                  role="group"
+                  aria-label="選擇 Prompt 卡片張數"
+                  className="flex flex-wrap gap-1.5"
+                >
+                  {(
+                    [
+                      { value: 'auto', label: 'AI 決定' },
+                      { value: 10, label: '10 張' },
+                      { value: 15, label: '15 張' },
+                      { value: 20, label: '20 張' },
+                      { value: 30, label: '30 張' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={String(opt.value)}
+                      type="button"
+                      aria-pressed={promptCardCount === opt.value}
+                      onClick={() => setPromptCardCount(opt.value)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                        promptCardCount === opt.value
+                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border border-emerald-200 bg-white text-emerald-950 hover:bg-emerald-100/60 dark:border-emerald-800/70 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="flex gap-2">

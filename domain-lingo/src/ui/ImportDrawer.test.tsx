@@ -158,4 +158,31 @@ describe('ImportDrawer', () => {
       expect(writeText).toHaveBeenCalledWith(expect.stringContaining('"endTimestamp"'));
     });
   });
+
+  // Verifies external AI Prompt supports letting AI decide card count by default or picking an explicit count.
+  it('lets users choose AI-decided or explicit card count in the external AI prompt helper', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    render(<ImportDrawer open={true} onClose={vi.fn()} onImport={vi.fn()} />);
+
+    // Default should be "AI 決定" (not hardcoded to 20 cards)
+    const autoBtn = screen.getByRole('button', { name: 'AI 決定' });
+    expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.click(screen.getByRole('button', { name: /複製 Prompt/ }));
+    await waitFor(() => {
+      const copied = writeText.mock.calls.at(-1)?.[0] as string;
+      expect(copied).toContain('由你依內容密度');
+      expect(copied).not.toContain('萃取出 20 張');
+    });
+
+    // Selecting an explicit count updates the generated prompt
+    fireEvent.click(screen.getByRole('button', { name: '10 張' }));
+    fireEvent.click(screen.getByRole('button', { name: /複製 Prompt|已複製/ }));
+    await waitFor(() => {
+      const copied = writeText.mock.calls.at(-1)?.[0] as string;
+      expect(copied).toContain('萃取出 10 張');
+    });
+  });
 });

@@ -9,10 +9,12 @@ export function getDefaultTopicForLanguage(language: CardLanguage): string {
   return PRESET_TOPICS[language][0];
 }
 
+export type PromptCardCount = 'auto' | number;
+
 export function buildExternalAiPrompt(
   language: CardLanguage,
   youtubeUrl = '',
-  cardCount = 20,
+  cardCount: PromptCardCount = 'auto',
   topic = ''
 ): string {
   const cleanUrl = youtubeUrl.trim() || 'https://youtu.be/YOUR_VIDEO_ID';
@@ -20,10 +22,18 @@ export function buildExternalAiPrompt(
   const langLabel = isJa ? '日文（日本語）' : '英文（English）';
   const idPrefix = isJa ? 'ja-clip' : 'en-clip';
   const resolvedTopic = topic.trim() || getDefaultTopicForLanguage(language);
+  const countLine =
+    cardCount === 'auto'
+      ? '請從我接下來提供的個人學習逐字稿、筆記或影片中，由你依內容密度與精華程度自動決定最適合的張數（建議 8–25 張，寧缺勿濫），萃取出高頻、地道、適合開口輸出的學習字卡（僅供個人語言學習使用，請勿全文重製受著作權保護之歌詞或長篇文本）。'
+      : `請從我接下來提供的個人學習逐字稿、筆記或影片中，萃取出 ${cardCount} 張高頻、地道、適合開口輸出的學習字卡（僅供個人語言學習使用，請勿全文重製受著作權保護之歌詞或長篇文本）。`;
+  const idRuleLine =
+    cardCount === 'auto'
+      ? `3. id 僅限英數字、-、_，不可重複（例如 "${idPrefix}-01"、"${idPrefix}-02" ... 依序編號）。`
+      : `3. id 僅限英數字、-、_，不可重複（例如 "${idPrefix}-01" ~ "${idPrefix}-${String(cardCount).padStart(2, '0')}"）。`;
 
   return [
     `你是專業的領域${langLabel}口說輸出教練，服務繁體中文（台灣用語）使用者。`,
-    `請從我接下來提供的個人學習逐字稿或筆記中，萃取出 ${cardCount} 張高頻、地道、適合開口輸出的學習字卡（僅供個人語言學習使用，請勿全文重製受著作權保護之歌詞或長篇文本）。`,
+    countLine,
     '',
     '【輸出格式（極重要）】',
     '• 請務必把完整的 JSON 陣列包在「單一個 Markdown ```json 程式碼區塊（可點擊複製的小卡片）」中輸出，方便我在手機上一鍵點擊複製。',
@@ -32,7 +42,7 @@ export function buildExternalAiPrompt(
     '【嚴格規則】',
     `1. 所有卡片的 topic 欄位必須「完全統一」填 "${resolvedTopic}"，嚴禁在同一批 JSON 中拆出多個不同的 topic 標籤！`,
     `2. language 固定填 "${language}"；sourceUrl 填 "${cleanUrl}"（可依每句秒數加上 ?t=秒數）；所有卡片的 sourceTitle 也請統一填同一個簡潔影片標題。`,
-    `3. id 僅限英數字、-、_，不可重複（例如 "${idPrefix}-01" ~ "${idPrefix}-${String(cardCount).padStart(2, '0')}"）。`,
+    idRuleLine,
     '4. fullSentenceEn 填精簡、自然的單句口說例句（清掉 uh/um 贅字並維持單句長度，不重製長段原文或整首歌詞）。',
     '5. answerPhrase 必須是單一連續片語（不可用 "/" 拼兩個片語），且逐字出現在 fullSentenceEn 中。',
     '6. clozeEn 將 fullSentenceEn 裡的 answerPhrase 替換成單一 "____"（不要依字數畫多段底線）。',
