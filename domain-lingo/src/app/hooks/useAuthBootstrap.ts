@@ -84,47 +84,44 @@ export function useAuthBootstrap({
   }, [onSetNowTick]);
 
   useEffect(() => {
+    let cancelled = false;
+
+    const hydrateLocalRepos = async (uid: string) => {
+      const [cards, progress] = await Promise.all([
+        cardRepo.loadCards ? cardRepo.loadCards(uid) : Promise.resolve(null),
+        progressRepo.loadProgress ? progressRepo.loadProgress(uid) : Promise.resolve(null),
+      ]);
+      if (cancelled) return;
+      if (cards) onApplyCards(cards);
+      if (progress) {
+        onApplyReviews(progress.reviews);
+        onApplyBookmarks(progress.bookmarkedIds);
+        if (progress.preferences) {
+          onApplyPreferences({
+            displayMode: progress.preferences.displayMode,
+            speechRate: progress.preferences.speechRate || 1.0,
+            spreadsheetId: progress.preferences.spreadsheetId || '',
+            lastSyncedAt: progress.preferences.lastSyncedAt,
+          });
+        }
+      }
+    };
+
     if (isSandboxMode()) {
       setUser(SANDBOX_USER);
       setAuthReady(true);
-      const unsubs = [
-        cardRepo.subscribeCards(SANDBOX_USER.uid, onApplyCards, () => {}),
-        progressRepo.subscribeReviews(SANDBOX_USER.uid, onApplyReviews, () => {}),
-        progressRepo.subscribeBookmarks(SANDBOX_USER.uid, onApplyBookmarks, () => {}),
-        progressRepo.subscribePreferences(
-          SANDBOX_USER.uid,
-          (prefs) => {
-            if (!prefs) return;
-            onApplyPreferences({
-              displayMode: prefs.displayMode,
-              speechRate: prefs.speechRate || 1.0,
-              spreadsheetId: prefs.spreadsheetId || '',
-              lastSyncedAt: prefs.lastSyncedAt,
-            });
-          },
-          () => {}
-        ),
-      ];
+      void hydrateLocalRepos(SANDBOX_USER.uid);
       return () => {
-        for (const fn of unsubs) fn();
+        cancelled = true;
       };
     }
 
-    let cancelled = false;
     let preserveDeniedOnSignOut = false;
-    let unsubs: Array<() => void> = [];
-
-    const clearSubs = () => {
-      for (const fn of unsubs) fn();
-      unsubs = [];
-    };
-
     const subscribeAuth = isLocalDevAuthMode()
       ? subscribeLocalDevAuth
       : (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 
     const unsubAuth = subscribeAuth((nextUser) => {
-      clearSubs();
       onResetAccountState();
       if (!nextUser && preserveDeniedOnSignOut) {
         preserveDeniedOnSignOut = false;
@@ -140,36 +137,13 @@ export function useAuthBootstrap({
         return;
       }
 
-      unsubs = [
-        cardRepo.subscribeCards(
-          nextUser.uid,
-          onApplyCards,
-          (err) => setErrorMessage(formatUserError(err, '讀取卡庫失敗，請稍後再試。'))
-        ),
-        progressRepo.subscribeReviews(
-          nextUser.uid,
-          onApplyReviews,
-          (err) => setErrorMessage(formatUserError(err, '讀取複習進度失敗，請稍後再試。'))
-        ),
-        progressRepo.subscribeBookmarks(
-          nextUser.uid,
-          onApplyBookmarks,
-          (err) => setErrorMessage(formatUserError(err, '讀取單字本失敗，請稍後再試。'))
-        ),
-        progressRepo.subscribePreferences(
-          nextUser.uid,
-          (prefs) => {
-            if (!prefs) return;
-            onApplyPreferences({
-              displayMode: prefs.displayMode,
-              speechRate: prefs.speechRate || 1.0,
-              spreadsheetId: prefs.spreadsheetId || '',
-              lastSyncedAt: prefs.lastSyncedAt,
-            });
-          },
-          (err) => setErrorMessage(formatUserError(err, '讀取偏好設定失敗，請稍後再試。'))
-        ),
-      ];
+      if (cardRepo.loadCards || progressRepo.loadProgress) {
+        void hydrateLocalRepos(nextUser.uid).catch((err) => {
+          if (!cancelled) {
+            setErrorMessage(formatUserError(err, '讀取個人資料失敗，請稍後再試。'));
+          }
+        });
+      }
 
       if (typeof nextUser.getIdToken !== 'function') return;
 
@@ -213,7 +187,6 @@ export function useAuthBootstrap({
     return () => {
       cancelled = true;
       unsubAuth();
-      clearSubs();
     };
   }, [
     cardRepo,

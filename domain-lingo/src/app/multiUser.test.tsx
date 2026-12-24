@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card, ReviewRecord, UserPreferences } from '../domain/types';
 import { JsonPasteIngestor } from '../ingestors/jsonPaste';
 import { SessionLeitnerScheduler } from '../scheduler/leitner';
-import { SEED_CARDS } from '../sources/seed';
+import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 import type { CardRepository, ProgressRepository } from '../storage/interface';
 
 type MockUser = { uid: string; email: string } | null;
@@ -20,89 +20,44 @@ class IsolatedMultiTenantStore {
   bookmarks = new Map<string, Set<string>>();
   prefs = new Map<string, UserPreferences>();
 
-  cardListeners = new Map<string, Set<(cards: Card[]) => void>>();
-  reviewListeners = new Map<string, Set<(m: Map<string, ReviewRecord>) => void>>();
-  bookmarkListeners = new Map<string, Set<(s: Set<string>) => void>>();
-  prefListeners = new Map<string, Set<(p: UserPreferences | null) => void>>();
-
-  emitCards(uid: string) {
-    const list = [...(this.cards.get(uid) ?? [])];
-    this.cardListeners.get(uid)?.forEach((cb) => cb(list));
-  }
-  emitReviews(uid: string) {
-    const m = new Map(this.reviews.get(uid) ?? []);
-    this.reviewListeners.get(uid)?.forEach((cb) => cb(m));
-  }
-  emitBookmarks(uid: string) {
-    const s = new Set(this.bookmarks.get(uid) ?? []);
-    this.bookmarkListeners.get(uid)?.forEach((cb) => cb(s));
-  }
-  emitPrefs(uid: string) {
-    const p = this.prefs.get(uid) ?? null;
-    this.prefListeners.get(uid)?.forEach((cb) => cb(p));
-  }
-
   createRepos(): { cardRepo: CardRepository; progressRepo: ProgressRepository } {
     const store = this;
     const cardRepo: CardRepository = {
-      subscribeCards(ownerId, onData) {
-        const set = store.cardListeners.get(ownerId) ?? new Set();
-        set.add(onData);
-        store.cardListeners.set(ownerId, set);
-        onData([...(store.cards.get(ownerId) ?? [])]);
-        return () => set.delete(onData);
+      async loadCards(ownerId) {
+        return [...(store.cards.get(ownerId) ?? [])];
       },
       async upsertCards(ownerId, incoming) {
         const existing = new Map((store.cards.get(ownerId) ?? []).map((c) => [c.id, c]));
         for (const c of incoming) existing.set(c.id, c);
         store.cards.set(ownerId, Array.from(existing.values()));
-        store.emitCards(ownerId);
       },
     };
     const progressRepo: ProgressRepository = {
-      subscribeReviews(ownerId, onData) {
-        const set = store.reviewListeners.get(ownerId) ?? new Set();
-        set.add(onData);
-        store.reviewListeners.set(ownerId, set);
-        onData(new Map(store.reviews.get(ownerId) ?? []));
-        return () => set.delete(onData);
+      async loadProgress(ownerId) {
+        return {
+          reviews: new Map(store.reviews.get(ownerId) ?? []),
+          bookmarkedIds: new Set(store.bookmarks.get(ownerId) ?? []),
+          preferences: store.prefs.get(ownerId) ?? null,
+        };
       },
       async saveReview(ownerId, review) {
         const m = new Map(store.reviews.get(ownerId) ?? []);
         m.set(review.cardId, review);
         store.reviews.set(ownerId, m);
-        store.emitReviews(ownerId);
       },
       async deleteReview(ownerId, cardId) {
         const m = new Map(store.reviews.get(ownerId) ?? []);
         m.delete(cardId);
         store.reviews.set(ownerId, m);
-        store.emitReviews(ownerId);
-      },
-      subscribeBookmarks(ownerId, onData) {
-        const set = store.bookmarkListeners.get(ownerId) ?? new Set();
-        set.add(onData);
-        store.bookmarkListeners.set(ownerId, set);
-        onData(new Set(store.bookmarks.get(ownerId) ?? []));
-        return () => set.delete(onData);
       },
       async setBookmark(ownerId, cardId, starred) {
         const s = new Set(store.bookmarks.get(ownerId) ?? []);
         if (starred) s.add(cardId);
         else s.delete(cardId);
         store.bookmarks.set(ownerId, s);
-        store.emitBookmarks(ownerId);
-      },
-      subscribePreferences(ownerId, onData) {
-        const set = store.prefListeners.get(ownerId) ?? new Set();
-        set.add(onData);
-        store.prefListeners.set(ownerId, set);
-        onData(store.prefs.get(ownerId) ?? null);
-        return () => set.delete(onData);
       },
       async savePreferences(ownerId, prefs) {
         store.prefs.set(ownerId, prefs);
-        store.emitPrefs(ownerId);
       },
     };
     return { cardRepo, progressRepo };
@@ -182,7 +137,7 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
     expect(result.current.spreadsheetUrl).toBeNull();
 
     // 2. Test Account A logs in -> sees only Account A's 2 seeded cards & private Sheet
-    act(() => {
+    await act(async () => {
       switchTestAccount({ uid: 'user_alpha', email: 'alpha@test.dev' });
     });
     expect(result.current.cards.map((c) => c.id)).toEqual([
@@ -210,7 +165,7 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
     expect(result.current.bookmarkedIds.size).toBe(0);
     expect(result.current.spreadsheetUrl).toBeNull();
 
-    act(() => {
+    await act(async () => {
       switchTestAccount({ uid: 'user_beta', email: 'beta@test.dev' });
     });
 
@@ -252,7 +207,7 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
     });
 
     // 4. Switch back to Account A -> Account A's DB is 100% untouched by Account B
-    act(() => {
+    await act(async () => {
       switchTestAccount({ uid: 'user_alpha', email: 'alpha@test.dev' });
     });
     expect(result.current.cards.map((c) => c.id)).toEqual([

@@ -4,7 +4,7 @@ import {
   formatClozeDisplay,
   splitHighlightedSentence,
 } from './cloze';
-import { SEED_CARDS } from '../sources/seed';
+import { SANDBOX_SEED_CARDS } from '../storage/sandboxRepo';
 
 describe('buildClozeHint', () => {
   it('reveals first letters and blanks for multi-word phrases', () => {
@@ -80,14 +80,14 @@ describe('formatClozeDisplay', () => {
   });
 });
 
-describe('SEED_CARDS integrity', () => {
-  it('contains 40 original active AI Engineering sample cards with unique IDs and compact+detail fields', () => {
-    expect(SEED_CARDS).toHaveLength(40);
-    const ids = new Set(SEED_CARDS.map((c) => c.id));
-    expect(ids.size).toBe(40);
-    for (const card of SEED_CARDS) {
+describe('SANDBOX_SEED_CARDS integrity', () => {
+  it('contains active English starter cards with unique IDs and compact+detail fields', () => {
+    expect(SANDBOX_SEED_CARDS.length).toBeGreaterThanOrEqual(4);
+    const ids = new Set(SANDBOX_SEED_CARDS.map((c) => c.id));
+    expect(ids.size).toBe(SANDBOX_SEED_CARDS.length);
+    for (const card of SANDBOX_SEED_CARDS) {
       expect(card.status).toBe('active');
-      expect(card.topic).toBe('AI Engineering');
+      expect(card.language).toBe('en');
       expect(card.scenarioZh.trim().length).toBeGreaterThan(0);
       expect(card.clozeEn.includes('____')).toBe(true);
       expect(card.answerPhrase.trim().length).toBeGreaterThan(0);

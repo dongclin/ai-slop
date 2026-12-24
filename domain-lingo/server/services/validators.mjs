@@ -1,13 +1,6 @@
 import crypto from 'node:crypto';
 
 export const SAFE_ID_RE = /^[a-zA-Z0-9._-]{1,100}$/;
-export const YOUTUBE_VIDEO_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
-const ALLOWED_YT_HOSTS = new Set([
-  'youtube.com',
-  'www.youtube.com',
-  'm.youtube.com',
-  'youtu.be',
-]);
 
 export function hashUidForAudit(uid) {
   return crypto
@@ -49,63 +42,6 @@ export function sanitizeExternalUrl(raw) {
   } catch {
     return '';
   }
-}
-
-/**
- * Zero-SSRF YouTube video ID extractor.
- * Rejects non-YouTube hosts, private IPs, metadata endpoints, and userinfo tricks.
- */
-export function extractYouTubeVideoId(rawUrl) {
-  if (typeof rawUrl !== 'string') return null;
-  const trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.length > 500) return null;
-
-  let parsed;
-  try {
-    parsed = new URL(trimmed);
-  } catch {
-    return null;
-  }
-
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-  if (parsed.username || parsed.password) return null;
-  const host = parsed.hostname.toLowerCase();
-  if (!ALLOWED_YT_HOSTS.has(host)) return null;
-
-  let candidate = '';
-  if (host === 'youtu.be') {
-    candidate = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
-  } else if (parsed.pathname === '/watch') {
-    candidate = parsed.searchParams.get('v') || '';
-  } else if (
-    parsed.pathname.startsWith('/shorts/') ||
-    parsed.pathname.startsWith('/embed/') ||
-    parsed.pathname.startsWith('/live/')
-  ) {
-    candidate = parsed.pathname.split('/')[2] || '';
-  }
-
-  return YOUTUBE_VIDEO_ID_RE.test(candidate) ? candidate : null;
-}
-
-export function parseTimestampToSeconds(raw) {
-  if (typeof raw !== 'string') return 0;
-  const trimmed = raw.trim();
-  const match = trimmed.match(/^(?:(\d{1,2}):)?(\d{1,2}):(\d{2})$/);
-  if (!match) return 0;
-  const hours = match[1] ? Number(match[1]) : 0;
-  const mins = Number(match[2]);
-  const secs = Number(match[3]);
-  if (mins >= 60 || secs >= 60) return 0;
-  return hours * 3600 + mins * 60 + secs;
-}
-
-export function buildCanonicalYouTubeUrl(videoId, timestamp) {
-  if (!YOUTUBE_VIDEO_ID_RE.test(videoId)) return '';
-  const seconds = parseTimestampToSeconds(timestamp);
-  return seconds > 0
-    ? `https://youtu.be/${videoId}?t=${seconds}`
-    : `https://youtu.be/${videoId}`;
 }
 
 function clampStr(val, maxLen, fallback = '') {

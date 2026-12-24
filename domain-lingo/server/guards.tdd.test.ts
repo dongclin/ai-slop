@@ -17,12 +17,10 @@ import {
   createSecurityHeadersMiddleware,
 } from './middleware/security.mjs';
 import {
-  buildCanonicalYouTubeUrl,
   buildOwnerDocId,
-  extractYouTubeVideoId,
   isSafeCardId,
-  parseTimestampToSeconds,
   sanitizeCardInput,
+  sanitizeExternalUrl,
 } from './services/validators.mjs';
 
 const ROOT_DIR = process.cwd();
@@ -177,25 +175,15 @@ describe('Domain Lingo High-Signal Architecture, Compliance & Boundary Guards', 
 
   /**
    * High-level purpose:
-   * Verify server input validators reject SSRF URL tricks, traversal IDs, and
-   * unknown/injected fields while normalizing all supported YouTube URL formats.
+   * Verify server input validators reject unsafe URL schemes, traversal IDs, and
+   * unknown/injected fields on card upserts.
    */
-  it('3. Enforces Zero-SSRF YouTube URL extraction, safe document IDs, and strict card allowlist validation', () => {
-    // Valid YouTube URL formats -> exact 11-char ID
-    expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
-    expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ?t=42')).toBe('dQw4w9WgXcQ');
-    expect(extractYouTubeVideoId('https://m.youtube.com/shorts/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
-    expect(extractYouTubeVideoId('https://youtube.com/live/dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
-
-    // SSRF & malformed URLs -> strictly rejected (null)
-    expect(extractYouTubeVideoId('https://youtube.com@169.254.169.254/watch?v=dQw4w9WgXcQ')).toBeNull();
-    expect(extractYouTubeVideoId('https://evil-youtube.com/watch?v=dQw4w9WgXcQ')).toBeNull();
-    expect(extractYouTubeVideoId('javascript:alert(1)')).toBeNull();
-
-    // Canonical URL + timestamp parser edge cases
-    expect(parseTimestampToSeconds('01:02:03')).toBe(3723);
-    expect(parseTimestampToSeconds('04:60')).toBe(0); // invalid seconds rejected
-    expect(buildCanonicalYouTubeUrl('dQw4w9WgXcQ', '01:30')).toBe('https://youtu.be/dQw4w9WgXcQ?t=90');
+  it('3. Enforces safe URL sanitization, safe document IDs, and strict card allowlist validation', () => {
+    expect(sanitizeExternalUrl('https://youtu.be/dQw4w9WgXcQ?t=42')).toBe(
+      'https://youtu.be/dQw4w9WgXcQ?t=42'
+    );
+    expect(sanitizeExternalUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeExternalUrl('data:text/html,<script>alert(1)</script>')).toBe('');
 
     // Document ID traversal & ownerId injection guards
     expect(isSafeCardId('sample-en-01')).toBe(true);

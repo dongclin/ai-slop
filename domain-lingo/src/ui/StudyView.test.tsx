@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { buildClozeHint } from '../domain/cloze';
-import { SEED_CARDS } from '../sources/seed';
+import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 import { StudyView } from './StudyView';
 
 describe('StudyView output-first interaction & Compact/Detail toggle', () => {

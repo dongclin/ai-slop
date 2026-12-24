@@ -1,5 +1,7 @@
 # Design Document: Zero-GCP Local E2E Staging & YouTube Policy Compliance (v2.3)
 
+> **Historical Notice (v2.3 Spec):** Backend Vertex AI ingestion and quota endpoints described here were removed in v2.6.0. See [`README.md`](../../../README.md) and [`AGENTS.md`](../../../AGENTS.md) for the current architecture.
+
 **Date:** 2026-12-24
 **Status:** Approved & Implemented
 **Scope:** `domain-lingo/`

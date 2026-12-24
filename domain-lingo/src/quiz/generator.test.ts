@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Card } from '../domain/types';
-import { SEED_CARDS } from '../sources/seed';
+import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 import { generateQuizQuestion } from './generator';
 
 function makeCard(id: string, phrase: string, overrides: Partial<Card> = {}): Card {

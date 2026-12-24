@@ -1,21 +1,11 @@
 import type { User } from 'firebase/auth';
-import { formatClozeDisplay } from '../domain/cloze';
-import type {
-  Card,
-  ReviewRecord,
-  UserPreferences,
-} from '../domain/types';
-import {
-  normalizeCardType,
-  normalizeStatus,
-  SAFE_ID_RE,
-  sanitizeExternalUrl,
-  sanitizeYouTubeUrl,
-} from '../domain/validation';
+import { normalizeRawCard } from '../domain/normalizeCard';
+import type { Card, ReviewRecord, UserPreferences } from '../domain/types';
+import { sanitizeYouTubeUrl } from '../domain/validation';
 import type {
   CardRepository,
   ProgressRepository,
-  Unsubscribe,
+  ProgressSnapshot,
 } from './interface';
 
 export function isLocalPlayerMode(): boolean {
@@ -35,67 +25,22 @@ export function isSandboxMode(): boolean {
   );
 }
 
-function pickStr(obj: Record<string, unknown>, ...keys: string[]): string {
-  for (const key of keys) {
-    const val = obj[key];
-    if (typeof val === 'string' && val.trim()) return val.trim();
-  }
-  return '';
-}
-
-function normalizeRawCards(raw: unknown, strictYouTubeOnly: boolean): Card[] | null {
-  if (!Array.isArray(raw) || raw.length === 0) return null;
-
-  const byId = new Map<string, Card>();
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue;
-    const rec = item as Record<string, unknown>;
-    const id = pickStr(rec, 'id', 'cardId');
-    const scenarioZh = pickStr(rec, 'scenarioZh', 'scenario_zh');
-    const answerPhrase = pickStr(rec, 'answerPhrase', 'answer_phrase');
-    const fullSentenceEn = pickStr(rec, 'fullSentenceEn', 'full_sentence_en');
-    if (!id || !SAFE_ID_RE.test(id) || !scenarioZh || !answerPhrase || !fullSentenceEn) {
-      continue;
-    }
-    const endTimestamp = pickStr(rec, 'endTimestamp', 'end_timestamp');
-    const rawLang = pickStr(rec, 'language', 'lang').toLowerCase();
-    const rawUrl = pickStr(rec, 'sourceUrl', 'source_url');
-    byId.set(id, {
-      id,
-      topic: pickStr(rec, 'topic') || 'General',
-      sourceTitle: pickStr(rec, 'sourceTitle', 'source_title') || 'Custom Deck',
-      sourceUrl: strictYouTubeOnly
-        ? sanitizeYouTubeUrl(rawUrl)
-        : sanitizeExternalUrl(rawUrl),
-      timestamp: pickStr(rec, 'timestamp'),
-      ...(endTimestamp ? { endTimestamp } : {}),
-      scenarioZh,
-      clozeEn: formatClozeDisplay(
-        pickStr(rec, 'clozeEn', 'cloze_en'),
-        fullSentenceEn,
-        answerPhrase
-      ),
-      answerPhrase,
-      fullSentenceEn,
-      plainEn: pickStr(rec, 'plainEn', 'plain_en'),
-      nuanceZh: pickStr(rec, 'nuanceZh', 'nuance_zh'),
-      cardType: normalizeCardType(pickStr(rec, 'cardType', 'card_type')),
-      language: rawLang === 'ja' ? 'ja' : 'en',
-      status: normalizeStatus(pickStr(rec, 'status')),
-      createdAt:
-        pickStr(rec, 'createdAt', 'created_at') ||
-        new Date().toISOString().slice(0, 10),
-      origin: 'json_import',
-    });
-  }
-
-  return byId.size > 0 ? Array.from(byId.values()) : null;
-}
-
 function parseInjectedSandboxCards(): Card[] | null {
   const raw = (globalThis as { __DOMAIN_LINGO_INITIAL_CARDS__?: unknown })
     .__DOMAIN_LINGO_INITIAL_CARDS__;
-  return normalizeRawCards(raw, isLocalPlayerMode());
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+
+  const strictYouTubeOnly = isLocalPlayerMode();
+  const byId = new Map<string, Card>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const card = normalizeRawCard(item as Record<string, unknown>, {
+      strictYouTubeOnly,
+      defaultSourceTitle: 'Custom Deck',
+    });
+    if (card) byId.set(card.id, card);
+  }
+  return byId.size > 0 ? Array.from(byId.values()) : null;
 }
 
 export const SANDBOX_USER = {
@@ -186,12 +131,8 @@ export const SANDBOX_SEED_CARDS: Card[] = [
 export class SandboxCardRepository implements CardRepository {
   private cards: Card[] = parseInjectedSandboxCards() ?? [...SANDBOX_SEED_CARDS];
 
-  subscribeCards(
-    _ownerId: string,
-    onData: (cards: Card[], meta?: { fromCache: boolean }) => void
-  ): Unsubscribe {
-    onData([...this.cards], { fromCache: true });
-    return () => {};
+  async loadCards(_ownerId: string): Promise<Card[]> {
+    return [...this.cards];
   }
 
   async upsertCards(_ownerId: string, incoming: Card[]): Promise<void> {
@@ -221,12 +162,12 @@ export class SandboxProgressRepository implements ProgressRepository {
     lastSyncedAt: null,
   };
 
-  subscribeReviews(
-    _ownerId: string,
-    onData: (reviews: Map<string, ReviewRecord>) => void
-  ): Unsubscribe {
-    onData(new Map(this.reviews));
-    return () => {};
+  async loadProgress(_ownerId: string): Promise<ProgressSnapshot> {
+    return {
+      reviews: new Map(this.reviews),
+      bookmarkedIds: new Set(this.bookmarks),
+      preferences: { ...this.prefs },
+    };
   }
 
   async saveReview(_ownerId: string, review: ReviewRecord): Promise<void> {
@@ -237,14 +178,6 @@ export class SandboxProgressRepository implements ProgressRepository {
     this.reviews.delete(cardId);
   }
 
-  subscribeBookmarks(
-    _ownerId: string,
-    onData: (bookmarkedIds: Set<string>) => void
-  ): Unsubscribe {
-    onData(new Set(this.bookmarks));
-    return () => {};
-  }
-
   async setBookmark(
     _ownerId: string,
     cardId: string,
@@ -252,14 +185,6 @@ export class SandboxProgressRepository implements ProgressRepository {
   ): Promise<void> {
     if (starred) this.bookmarks.add(cardId);
     else this.bookmarks.delete(cardId);
-  }
-
-  subscribePreferences(
-    _ownerId: string,
-    onData: (prefs: UserPreferences | null) => void
-  ): Unsubscribe {
-    onData({ ...this.prefs });
-    return () => {};
   }
 
   async savePreferences(_ownerId: string, prefs: UserPreferences): Promise<void> {

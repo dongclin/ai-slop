@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReviewRecord } from '../domain/types';
-import { SEED_CARDS } from '../sources/seed';
+import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 import { VocabBookView } from './VocabBookView';
 
 describe('VocabBookView', () => {

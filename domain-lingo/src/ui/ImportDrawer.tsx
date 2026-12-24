@@ -2,7 +2,7 @@ import { Check, Copy, FileJson, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
   buildExternalAiPrompt,
-  getDefaultTopicForLanguage,
+  DEFAULT_PROMPT_TOPIC,
   PRESET_TOPICS,
   type PromptCardCount,
 } from './promptTemplate';
@@ -43,9 +43,7 @@ export function ImportDrawer({
 }) {
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [promptCardCount, setPromptCardCount] = useState<PromptCardCount>('auto');
-  const [promptTopic, setPromptTopic] = useState(() =>
-    getDefaultTopicForLanguage('en')
-  );
+  const [promptTopic, setPromptTopic] = useState<string>(DEFAULT_PROMPT_TOPIC);
   const [customTopicOpen, setCustomTopicOpen] = useState(false);
 
   const [rawText, setRawText] = useState('');
@@ -70,7 +68,7 @@ export function ImportDrawer({
 
   const topicChoices = Array.from(
     new Set([
-      ...PRESET_TOPICS.en,
+      ...PRESET_TOPICS,
       ...existingTopics.filter((t) => Boolean(t?.trim())),
     ])
   ).slice(0, 8);
@@ -85,7 +83,6 @@ export function ImportDrawer({
 
   const handleCopyPrompt = async () => {
     const promptText = buildExternalAiPrompt(
-      'en',
       youtubeUrl,
       promptCardCount,
       promptTopic

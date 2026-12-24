@@ -131,47 +131,10 @@ flowchart LR
 
 ## Self-Host Deployment (Two-Stage Cloud Run)
 
-1. **Create local config files** (gitignored; never commit):
-   ```bash
-   cp .env.example .env.local
-   cp .firebaserc.example .firebaserc
-   ```
-2. **Deploy deny-all Firestore rules**:
-   ```bash
-   firebase deploy --only firestore:rules
-   ```
-3. **Grant IAM roles to the Cloud Run service account**:
-   - `roles/datastore.user` (scoped to your Firestore database)
-   - `roles/firebaseauth.viewer`
-4. **Restrict the Firebase Web API key** to `identitytoolkit.googleapis.com` and `securetoken.googleapis.com`.
-5. **Stage 1 — Deploy to a 0% traffic `preview` tag**:
-   ```bash
-   bun run prepush
-   rm -rf node_modules && bun install --production
-
-   gcloud alpha run deploy <SERVICE_NAME> \
-     --source . \
-     --no-build \
-     --base-image=nodejs22 \
-     --run-upload \
-     --region=asia-southeast1 \
-     --project="<YOUR_GCP_PROJECT_ID>" \
-     --service-account="<YOUR_RUNNER_SA>" \
-     --set-env-vars="^|^GCP_PROJECT_ID=<YOUR_GCP_PROJECT_ID>|ALLOWLIST_EMAILS=you@example.com" \
-     --allow-unauthenticated \
-     --max=1 \
-     --no-cpu-boost \
-     --no-traffic \
-     --tag=preview
-   ```
-   Add the `preview---*.run.app` hostname to Firebase Auth **Authorized Domains** once, verify on desktop/mobile, then promote:
-6. **Stage 2 — Promote to 100% traffic**:
-   ```bash
-   gcloud run services update-traffic <SERVICE_NAME> \
-     --to-revisions="<VERIFIED_PREVIEW_REVISION>=100" \
-     --region=asia-southeast1 \
-     --project="<YOUR_GCP_PROJECT_ID>"
-   ```
+1. **Create gitignored local config**: `cp .env.example .env.local` and `cp .firebaserc.example .firebaserc`.
+2. **Deploy deny-all Firestore rules**: `firebase deploy --only firestore:rules`.
+3. **Grant IAM roles** to your Cloud Run service account: `roles/datastore.user` and `roles/firebaseauth.viewer`. Restrict the Firebase Web API key to `identitytoolkit.googleapis.com` and `securetoken.googleapis.com`.
+4. **Run the two-stage release SOP** (0% traffic `preview` tag → mobile/desktop verification → 100% promotion) documented in [`AGENTS.md §5`](./AGENTS.md#5-versioning--two-stage-cloud-run-deploy).
 
 > **Compliance note**: Intended for personal study and small allowlisted deployments. Users are responsible for respecting content copyrights and third-party terms ([YouTube Terms of Service](https://www.youtube.com/t/terms), [Google Privacy Policy](https://policies.google.com/privacy)). Public deployments serving >100 users with optional Google Sheets sync (`spreadsheets.readonly`) require Google OAuth App Verification and a public Privacy Policy.
 

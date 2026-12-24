@@ -1,6 +1,6 @@
 # Design Document: Domain English Output Swipe PWA (v1)
 
-> **Historical Notice (v1 Spec):** This document records the original v1 design. The current production architecture (v2.3+) has evolved into a bilingual **English & Japanese** PWA powered by a **Zero-Trust Express BFF** (`firestore.rules` client deny-all), Vertex AI IAM ADC, and a Zero-GCP Local E2E staging workflow. See [`2026-12-24-local-e2e-and-yt-compliance-design.md`](./2026-12-24-local-e2e-and-yt-compliance-design.md) and [`AGENTS.md`](../../../AGENTS.md) for the current architecture.
+> **Historical Notice (v1 Spec):** This document records the original v1 design. See [`README.md`](../../../README.md) and [`AGENTS.md`](../../../AGENTS.md) for the current architecture.
 
 **Date:** 2026-12-22
 **Status:** Superseded by v2.x (Kept for Historical Reference)

@@ -182,28 +182,14 @@ export function SourceListSection({
                   )}
 
                   {isConfirmingDelete && onDeleteSource && (
-                    <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
-                      <span>確定刪除教材與底下所有單字卡？（無法復原）</span>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteTitle(null)}
-                          className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                        >
-                          取消
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmDeleteTitle(null);
-                            onDeleteSource(title);
-                          }}
-                          className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white hover:bg-red-700"
-                        >
-                          確定刪除
-                        </button>
-                      </div>
-                    </div>
+                    <DeleteConfirmBar
+                      message="確定刪除教材與底下所有單字卡？（無法復原）"
+                      onCancel={() => setConfirmDeleteTitle(null)}
+                      onConfirm={() => {
+                        setConfirmDeleteTitle(null);
+                        onDeleteSource(title);
+                      }}
+                    />
                   )}
                 </div>
               );
@@ -274,28 +260,14 @@ export function SourceListSection({
                     </div>
 
                     {isConfirmingDelete && onDeleteSource && (
-                      <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
-                        <span>確定永久刪除教材與所有單字卡？</span>
-                        <div className="flex shrink-0 items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteTitle(null)}
-                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                          >
-                            取消
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setConfirmDeleteTitle(null);
-                              onDeleteSource(src.title);
-                            }}
-                            className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white hover:bg-red-700"
-                          >
-                            確定刪除
-                          </button>
-                        </div>
-                      </div>
+                      <DeleteConfirmBar
+                        message="確定永久刪除教材與所有單字卡？"
+                        onCancel={() => setConfirmDeleteTitle(null)}
+                        onConfirm={() => {
+                          setConfirmDeleteTitle(null);
+                          onDeleteSource(src.title);
+                        }}
+                      />
                     )}
                   </div>
                 );
@@ -305,5 +277,37 @@ export function SourceListSection({
         </section>
       )}
     </>
+  );
+}
+
+function DeleteConfirmBar({
+  message,
+  onCancel,
+  onConfirm,
+}: {
+  message: string;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
+      <span>{message}</span>
+      <div className="flex shrink-0 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onCancel}
+          className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+        >
+          取消
+        </button>
+        <button
+          type="button"
+          onClick={onConfirm}
+          className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white hover:bg-red-700"
+        >
+          確定刪除
+        </button>
+      </div>
+    </div>
   );
 }

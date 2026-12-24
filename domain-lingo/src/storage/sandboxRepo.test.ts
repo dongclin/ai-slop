@@ -6,7 +6,6 @@
  * Local Player strictly in-memory with zero localStorage persistence.
  */
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Card } from '../domain/types';
 import { sanitizeYouTubeUrl } from '../domain/validation';
 import {
   isLocalPlayerMode,
@@ -28,7 +27,7 @@ describe('SandboxCardRepository custom deck injection', () => {
   });
 
   // Verifies injected custom cards replace default seeds, normalize missing fields, and preserve language="ja" in data model.
-  it('loads normalized custom cards from __DOMAIN_LINGO_INITIAL_CARDS__ and preserves language metadata', () => {
+  it('loads normalized custom cards from __DOMAIN_LINGO_INITIAL_CARDS__ and preserves language metadata', async () => {
     globalObj.__DOMAIN_LINGO_INITIAL_CARDS__ = [
       {
         id: 'ja-yt-01',
@@ -48,10 +47,7 @@ describe('SandboxCardRepository custom deck injection', () => {
     ];
 
     const repo = new SandboxCardRepository();
-    let received: Card[] = [];
-    repo.subscribeCards('sandbox_user', (cards) => {
-      received = cards;
-    });
+    const received = await repo.loadCards('sandbox_user');
 
     expect(received).toHaveLength(1);
     expect(received[0].id).toBe('ja-yt-01');
@@ -62,14 +58,11 @@ describe('SandboxCardRepository custom deck injection', () => {
   });
 
   // Verifies absent or invalid injected payloads fall back safely to built-in English seed cards.
-  it('falls back to SANDBOX_SEED_CARDS when __DOMAIN_LINGO_INITIAL_CARDS__ is absent or invalid', () => {
+  it('falls back to SANDBOX_SEED_CARDS when __DOMAIN_LINGO_INITIAL_CARDS__ is absent or invalid', async () => {
     globalObj.__DOMAIN_LINGO_INITIAL_CARDS__ = [{ broken: true }];
 
     const repo = new SandboxCardRepository();
-    let received: Card[] = [];
-    repo.subscribeCards('sandbox_user', (cards) => {
-      received = cards;
-    });
+    const received = await repo.loadCards('sandbox_user');
 
     expect(received.map((c) => c.id)).toEqual(SANDBOX_SEED_CARDS.map((c) => c.id));
     expect(received.every((c) => c.language === 'en')).toBe(true);
@@ -99,19 +92,13 @@ describe('SandboxCardRepository custom deck injection', () => {
       lastReviewedAt: 123000,
     });
 
-    let currentCards: Card[] = [];
-    repo.subscribeCards('sandbox_user', (cards) => {
-      currentCards = cards;
-    });
+    const currentCards = await repo.loadCards('sandbox_user');
     expect(currentCards.find((c) => c.id === 'ephemeral-01')?.sourceUrl).toBe('');
     expect(window.localStorage.length).toBe(0);
 
     // A fresh page/repository instance starts clean without loading prior session cards
     const freshRepo = new SandboxCardRepository();
-    let freshCards: Card[] = [];
-    freshRepo.subscribeCards('sandbox_user', (cards) => {
-      freshCards = cards;
-    });
+    const freshCards = await freshRepo.loadCards('sandbox_user');
     expect(freshCards.find((c) => c.id === 'ephemeral-01')).toBeUndefined();
   });
 
