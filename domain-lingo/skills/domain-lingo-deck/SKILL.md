@@ -65,7 +65,7 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
    ```
 3. Verify output HTML contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, has zero external `<script src=` tags, and `git status` is clean.
 4. **Deliver for Mobile & Desktop (with full YouTube `±3s` clip playback)**:
-   - **Mobile users / zero-terminal path**: Give the user the validated `Card[]` JSON block to paste into the public zero-GCP Local Player (`https://dongclin.github.io/ai-slop/domain-lingo/`, stores data strictly in browser `localStorage`, supports full `±3s` YouTube clip shadowing).
+   - **Mobile users / zero-terminal path**: Give the user the validated `Card[]` JSON block to paste into the public zero-GCP Local Player (`https://dongclin.github.io/ai-slop/domain-lingo/`). It runs **strictly in-memory per tab** (zero `localStorage` card persistence—clears on reload or tab close; users can tap **匯出 JSON 備份** to save a deck) and supports full `±3s` YouTube clip shadowing.
    - **Desktop local machine**: Serve the compiled HTML via `http://localhost` so YouTube embeds have a valid HTTP origin (not `origin = null` / Error 150/153):
      ```bash
      python3 -m http.server 8765 --directory /path/to/output_dir

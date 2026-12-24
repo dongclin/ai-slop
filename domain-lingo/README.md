@@ -6,7 +6,7 @@ A mobile-first **English & Japanese** spaced-repetition swipe PWA for turning Yo
 
 Try Domain Lingo immediately with **zero GCP setup, zero backend, and zero sign-in**:
 
-1. **Public Local Player (recommended for mobile & desktop)**: Open [`https://dongclin.github.io/ai-slop/domain-lingo/`](https://dongclin.github.io/ai-slop/domain-lingo/). All cards and review progress stay strictly in your browser's `localStorage` (with JSON backup export) and support full inline `±3s` YouTube clip shadowing.
+1. **Public Local Player (recommended for mobile & desktop)**: Open [`https://dongclin.github.io/ai-slop/domain-lingo/`](https://dongclin.github.io/ai-slop/domain-lingo/). Cards and review state stay **strictly in-memory for the current tab** (no `localStorage` persistence; clears on reload/close, with one-click JSON backup export) and support full inline `±3s` YouTube clip shadowing.
 2. **Generate cards with your own AI or Agent Skill**:
    - Tap **新增教材** in the Local Player to copy the formatted prompt into Gemini / ChatGPT and paste the JSON back, **or**
    - Install [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (`/domain-lingo-deck`) in your AI agent to turn a YouTube link (via your own Google AI Studio key) or transcript into an importable JSON pack or standalone HTML deck. *(Note: Google AI Studio Free Tier inputs may be used by Google to improve products; use Paid Tier or manual notes for private content.)*

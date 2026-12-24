@@ -9,7 +9,6 @@ import type { Card } from '../domain/types';
 import { sanitizeYouTubeUrl } from '../domain/validation';
 import {
   isLocalPlayerMode,
-  resetLocalPlayerStorage,
   resolveSandboxDefaultLanguage,
   SANDBOX_SEED_CARDS,
   SandboxCardRepository,
@@ -76,22 +75,22 @@ describe('SandboxCardRepository custom deck injection', () => {
     expect(resolveSandboxDefaultLanguage()).toBe('en');
   });
 
-  // Verifies Local Player mode persists cards & reviews in namespaced localStorage and resets cleanly.
-  it('persists cards and reviews to namespaced localStorage in Local Player mode and resets cleanly', async () => {
+  // Verifies Local Player mode stays purely in-memory (zero localStorage writes) and strips non-YouTube phishing URLs.
+  it('keeps cards and reviews strictly in-memory without writing localStorage in Local Player mode', async () => {
     globalObj.__DOMAIN_LINGO_LOCAL_PLAYER__ = true;
     expect(isLocalPlayerMode()).toBe(true);
 
-    const repo1 = new SandboxCardRepository();
-    const prog1 = new SandboxProgressRepository();
-    await repo1.upsertCards('sandbox_user', [
+    const repo = new SandboxCardRepository();
+    const prog = new SandboxProgressRepository();
+    await repo.upsertCards('sandbox_user', [
       {
         ...SANDBOX_SEED_CARDS[0],
-        id: 'persisted-01',
+        id: 'ephemeral-01',
         sourceUrl: 'https://evil.example.com/phish',
       },
     ]);
-    await prog1.saveReview('sandbox_user', {
-      cardId: 'persisted-01',
+    await prog.saveReview('sandbox_user', {
+      cardId: 'ephemeral-01',
       ownerId: 'sandbox_user',
       box: 2,
       streak: 1,
@@ -100,26 +99,20 @@ describe('SandboxCardRepository custom deck injection', () => {
       lastReviewedAt: 123000,
     });
 
-    // Fresh instances must hydrate persisted cards (with phishing URL stripped) and review progress
-    const repo2 = new SandboxCardRepository();
-    const prog2 = new SandboxProgressRepository();
-    let hydratedCards: Card[] = [];
-    let reviewBox = 0;
-    repo2.subscribeCards('sandbox_user', (cards) => {
-      hydratedCards = cards;
+    let currentCards: Card[] = [];
+    repo.subscribeCards('sandbox_user', (cards) => {
+      currentCards = cards;
     });
-    prog2.subscribeReviews('sandbox_user', (reviews) => {
-      reviewBox = reviews.get('persisted-01')?.box ?? 0;
+    expect(currentCards.find((c) => c.id === 'ephemeral-01')?.sourceUrl).toBe('');
+    expect(window.localStorage.length).toBe(0);
+
+    // A fresh page/repository instance starts clean without loading prior session cards
+    const freshRepo = new SandboxCardRepository();
+    let freshCards: Card[] = [];
+    freshRepo.subscribeCards('sandbox_user', (cards) => {
+      freshCards = cards;
     });
-
-    const persisted = hydratedCards.find((c) => c.id === 'persisted-01');
-    expect(persisted).toBeDefined();
-    expect(persisted?.sourceUrl).toBe('');
-    expect(reviewBox).toBe(2);
-    expect(window.localStorage.getItem('domain-lingo:player:cards')).toBeTruthy();
-
-    resetLocalPlayerStorage();
-    expect(window.localStorage.getItem('domain-lingo:player:cards')).toBeNull();
+    expect(freshCards.find((c) => c.id === 'ephemeral-01')).toBeUndefined();
   });
 
   // Verifies sanitizeYouTubeUrl rejects non-YouTube phishing domains while allowing canonical YouTube links.
