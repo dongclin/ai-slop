@@ -1,4 +1,4 @@
-import { Download, ExternalLink, Link2, Plus, RefreshCw } from 'lucide-react';
+import { Download, ExternalLink, Link2, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 
 export function CardBankSection({
@@ -9,7 +9,6 @@ export function CardBankSection({
   onSaveSpreadsheetId,
   onSyncSheets,
   onExportBackup,
-  onOpenImport,
 }: {
   spreadsheetId: string;
   spreadsheetUrl: string | null;
@@ -18,7 +17,6 @@ export function CardBankSection({
   onSaveSpreadsheetId?: (rawUrlOrId: string) => Promise<boolean>;
   onSyncSheets?: () => void;
   onExportBackup?: () => void;
-  onOpenImport: () => void;
 }) {
   const [sheetEditorOpen, setSheetEditorOpen] = useState(false);
   const [sheetInput, setSheetInput] = useState(spreadsheetId);
@@ -98,39 +96,26 @@ export function CardBankSection({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2.5">
-        {onSyncSheets ? (
-          <button
-            type="button"
-            disabled={syncing}
-            onClick={onSyncSheets}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-3 text-xs font-semibold text-zinc-800 transition hover:bg-stone-100 active:scale-[0.98] disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-            {syncing ? '同步中...' : '同步試算表'}
-          </button>
-        ) : onExportBackup ? (
-          <button
-            type="button"
-            onClick={onExportBackup}
-            className="inline-flex items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-3 text-xs font-semibold text-zinc-800 transition hover:bg-stone-100 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            <Download className="h-3.5 w-3.5" />
-            匯出 JSON 備份
-          </button>
-        ) : null}
-
+      {onSyncSheets ? (
         <button
           type="button"
-          onClick={onOpenImport}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-3 text-xs font-semibold text-zinc-800 transition hover:bg-stone-100 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800 ${
-            !onSyncSheets && !onExportBackup ? 'col-span-2' : ''
-          }`}
+          disabled={syncing}
+          onClick={onSyncSheets}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-3 text-xs font-semibold text-zinc-800 transition hover:bg-stone-100 active:scale-[0.98] disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
         >
-          <Plus className="h-3.5 w-3.5" />
-          新增教材
+          <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+          {syncing ? '同步中...' : '同步試算表'}
         </button>
-      </div>
+      ) : onExportBackup ? (
+        <button
+          type="button"
+          onClick={onExportBackup}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl border border-stone-200 bg-stone-50 px-3 py-3 text-xs font-semibold text-zinc-800 transition hover:bg-stone-100 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        >
+          <Download className="h-3.5 w-3.5" />
+          匯出 JSON 備份
+        </button>
+      ) : null}
 
       {lastSyncedAt && (
         <p className="mt-2.5 text-center text-[11px] text-stone-400 dark:text-zinc-500">

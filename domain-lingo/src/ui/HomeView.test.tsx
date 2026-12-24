@@ -55,12 +55,11 @@ describe('HomeView', () => {
     const header = screen.getByRole('banner');
     const footer = screen.getByRole('contentinfo');
     expect(within(header).queryByText(/v\d+\.\d+\.\d+/)).not.toBeInTheDocument();
+    expect(within(header).queryByRole('button', { name: /新增教材/ })).not.toBeInTheDocument();
     expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+/)).toBeInTheDocument();
 
-    // Enlarged header Add button reads 新增教材 & EN/JA switcher is hidden
-    expect(within(header).getByRole('button', { name: '新增教材' })).toHaveTextContent(
-      '新增教材'
-    );
+    // Single prominent 新增教材 CTA lives below Hero Card (no duplicate in CardBankSection)
+    expect(screen.getAllByRole('button', { name: /新增教材/ })).toHaveLength(1);
     expect(screen.queryByRole('group', { name: '教材語言切換' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: '切換為深色模式' }));
@@ -136,20 +135,22 @@ describe('HomeView', () => {
     expect(screen.queryByRole('link', { name: /開啟試算表/ })).not.toBeInTheDocument();
   });
 
-  // Verifies Local Player mode keeps enlarged header Add CTA, footer version+Local indicator, and subtle JSON export without CardBank or JA switcher clutter.
-  it('shows enlarged header Add button, footer version with Local label, and JSON export without CardBank clutter in Local Player mode', () => {
+  // Verifies Local Player mode keeps prominent Add CTA below Hero Card, footer version+Local indicator, and subtle JSON export without CardBank or JA switcher clutter.
+  it('shows prominent Add CTA, footer version with Local label, and JSON export without CardBank clutter in Local Player mode', () => {
     const onExportBackup = vi.fn();
     render(
       <HomeView
         userEmail={null}
         localPlayerMode={true}
         displayMode="compact"
-        topicSummaries={[]}
-        sourceTitles={[]}
+        topicSummaries={[
+          { topic: 'AI Engineering', totalCount: 4, dueCount: 4, masteredCount: 0 },
+        ]}
+        sourceTitles={['Sample Deck']}
         activeTopic="ALL"
         activeSource="ALL"
-        dueCount={0}
-        totalActiveCount={0}
+        dueCount={4}
+        totalActiveCount={4}
         bookmarkedCount={0}
         sessionLimit={20}
         lastSyncedAt={null}
@@ -173,8 +174,8 @@ describe('HomeView', () => {
     expect(screen.queryByRole('group', { name: '教材語言切換' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /使用 Google 帳號登入/ })).not.toBeInTheDocument();
 
-    // Above-the-fold header Add button & no bulky 詞庫管理 card
-    expect(screen.getByRole('button', { name: '新增教材' })).toHaveTextContent('新增教材');
+    // Single prominent Add button below Hero Card & no bulky 詞庫管理 card
+    expect(screen.getAllByRole('button', { name: /新增教材/ })).toHaveLength(1);
     expect(screen.queryByText('詞庫管理')).not.toBeInTheDocument();
 
     // Footer shows version + Local tag

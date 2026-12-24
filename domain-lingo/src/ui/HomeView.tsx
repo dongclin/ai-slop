@@ -118,10 +118,10 @@ export function HomeView({
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 safe-top safe-bottom">
       {/* Header */}
-      <header className="flex items-center justify-between gap-2 pb-5">
+      <header className="flex items-center justify-between gap-2 pb-4">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="whitespace-nowrap text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
               Domain Lingo
             </h1>
             {typeof window !== 'undefined' &&
@@ -134,19 +134,6 @@ export function HomeView({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
-          {(userEmail || localPlayerMode) && !accessDenied && (
-            <button
-              type="button"
-              aria-label="新增教材"
-              title="新增教材"
-              onClick={() => setImportOpen(true)}
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-zinc-900 px-4 text-xs font-bold text-white shadow-2xs transition hover:bg-zinc-800 active:scale-95 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
-            >
-              <Plus className="h-4 w-4" />
-              <span>新增教材</span>
-            </button>
-          )}
-
           {onToggleTheme && (
             <button
               type="button"
@@ -183,12 +170,12 @@ export function HomeView({
             (userEmail ? (
               <button
                 type="button"
+                aria-label="登出"
                 onClick={onSignOut}
-                title={`已登入 ${userEmail}`}
-                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+                title={`已登入 ${userEmail}（點擊登出）`}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
               >
-                <span className="max-w-[72px] truncate">{userEmail.split('@')[0]}</span>
-                <LogOut className="h-3.5 w-3.5 shrink-0" />
+                <LogOut className="h-4 w-4" />
               </button>
             ) : (
               <GoogleAuthorizeButton onClick={onSignIn} label="登入" compact={true} />
@@ -291,6 +278,18 @@ export function HomeView({
         onSignOut={onSignOut}
       />
 
+      {/* Primary Add Material Action (prominent, single source of truth, zero header crowding) */}
+      {(userEmail || localPlayerMode) && !accessDenied && totalActiveCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setImportOpen(true)}
+          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-stone-200/90 bg-white px-4 text-sm font-bold text-zinc-900 shadow-2xs transition hover:bg-stone-50 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+        >
+          <Plus className="h-4 w-4" />
+          <span>新增教材</span>
+        </button>
+      )}
+
       {/* Domain Topic Filter */}
       {totalActiveCount > 0 && (
         <section className="mt-5">
@@ -368,7 +367,6 @@ export function HomeView({
           syncing={syncing}
           onSaveSpreadsheetId={onSaveSpreadsheetId}
           onSyncSheets={onSyncSheets}
-          onOpenImport={() => setImportOpen(true)}
         />
       )}
 
@@ -416,7 +414,7 @@ export function HomeView({
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
           Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.6.0'}
-          {localPlayerMode ? ' · Local' : ''}
+          {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>
 
