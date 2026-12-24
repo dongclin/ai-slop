@@ -1,123 +1,101 @@
-# AGENTS.md — Main Agent Handoff & Engineering Playbook
+# AGENTS.md — Domain Lingo Engineering Playbook
 
-This file is the source of truth for any AI coding agent continuing work on **Domain Lingo** in a new conversation. Read this completely before making code changes or running deploy commands.
+Read this file completely before modifying code or deploying **Domain Lingo**.
 
-> **Monorepo Working Directory**: Inside `ai-slop`, all build, test, and `gcloud run deploy --source .` commands below MUST be executed with working directory set to `domain-lingo/` (never the repo root). See also the root [`../AGENTS.md`](../AGENTS.md).
+> **Working directory**: Run all build, test, and `gcloud` commands inside `domain-lingo/` (never the repo root). See also [`../AGENTS.md`](../AGENTS.md).
 
----
+## 1. Stack Overview
 
-## 1. Product Overview
-**Domain Lingo** is a mobile-first, output-oriented **English (`en`) & Japanese (`ja`)** spaced-repetition swipe PWA designed for learning natural domain-specific expressions from YouTube videos.
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite PWA (`src/`)
+- **Backend**: Node.js 22, Express BFF (`server.js` + `server/`)
+- **Cloud**: Google Cloud Run (`nodejs22`), Firestore Enterprise (deny-all rules), Firebase Auth (Google Sign-In), Vertex AI Gemini (`gemini-3-flash-preview` via IAM ADC)
 
-- **Frontend**: React 19 + TypeScript + Tailwind CSS v4 + Vite PWA (`src/`)
-- **Backend (Zero-Trust BFF)**: Node.js 22 + Express (`server.js` + `server/`)
-- **Cloud Stack**: Google Cloud Run (`nodejs22`), Firestore Enterprise (client deny-all), Firebase Auth (Google Sign-In), Vertex AI Gemini (`gemini-3-flash-preview` via IAM ADC — **zero static AI API keys**).
+## 2. Architecture & DAG Rules
 
----
-
-## 2. Architecture & Strict DAG Rules (0 Cycles)
-The repository maintains **0 file cycles and 0 package cycles** (verified via Archify Code Analysis):
+Import structure must stay acyclic (enforced automatically by `server/guards.tdd.test.ts`):
 
 ```text
-server.js (production only) / server/devServer.mjs (Zero-GCP local staging only; refuses K_SERVICE)
-  └── server/app.mjs (thin composition root)
+server.js (prod) / server/devServer.mjs (local staging only; refuses K_SERVICE)
+  └── server/app.mjs
         ├── server/middleware/  (auth.mjs, security.mjs)
         ├── server/routes/      (studyRoutes.mjs, sourceRoutes.mjs, ingestRoutes.mjs)
         └── server/services/    (config.mjs, quota.mjs, validators.mjs, youtubeIngest.mjs)
 ```
 
-**Rules:**
-- `server/routes/*` and `server/middleware/*` may ONLY import from `../services/*` (never from `../app.mjs` or sibling routes).
-- `src/app/hooks/*` may NEVER import from `../useStudyApp` or `../container` (use interfaces from `../../storage/interface`, `../../scheduler/interface`, etc.).
-- Frontend **MUST NOT** bundle `firebase/firestore` — all DB reads/writes flow strictly through `src/services/apiClient.ts` → Express BFF → Firestore Admin SDK.
+- `server/routes/*` and `server/middleware/*` may only import from `../services/*` (never `../app.mjs` or sibling routes).
+- `src/app/hooks/*` may never import from `../useStudyApp` or `../container` (depend on interfaces only).
+- `src/` must never import `firebase/firestore` — all persistence flows through `src/services/apiClient.ts` → Express BFF → Admin SDK.
 
----
+## 3. Non-Negotiable Invariants
 
-## 3. Security, Privacy & YouTube Compliance Invariants (Never Violate)
-1. **Zero PII in Git**: NEVER commit personal emails, real Google Spreadsheet IDs, personal GCP project IDs/numbers, `.env*` (except `.env.example`), `.firebaserc`, or `firebase-applet-config.json`.
-2. **Zero Static AI API Keys**: Vertex AI MUST authenticate via Cloud Run IAM Application Default Credentials (`roles/aiplatform.user`).
-3. **Firestore Deny-All**: `firestore.rules` MUST stay `allow read, write: if false;`. Every backend query/write MUST scope by verified `req.auth.uid`.
-4. **Env-Driven Allowlist**: `ALLOWLIST_EMAILS` is injected exclusively at Cloud Run deploy time via `--set-env-vars="^|^ALLOWLIST_EMAILS=..."`. Never hardcode personal emails in source or tests.
-5. **Zero YouTube Scraping**: NEVER call undocumented YouTube endpoints (`/youtubei/*`) or scrape `/watch` HTML on the server. Only official public YouTube oEmbed (`https://www.youtube.com/oembed`), user-supplied transcripts, `$0` JSON import, or opt-in official Vertex AI Gemini YouTube URL (`fileData`) are permitted.
-6. **YouTube Embed Policy & Origin-Pinned `postMessage`**: `src/ui/YouTubeClipPlayer.tsx` MUST pin `targetOrigin`, pass `origin`, verify both `event.origin === 'https://www.youtube-nocookie.com'` and `event.source === iframe.contentWindow`, keep viewport `>= 200px × 200px` (`min-h-[200px]`), and ensure no swipe wash/stamps overlay the player. Never loosen CSP `script-src`.
-7. **Cost Guardrail**: Direct multimodal YouTube video (`allowDirectVideo`) MUST remain opt-in (`false` by default) AND reserve a conservative multimodal token budget (`directVideoReserveInputTokens`) before calling Vertex AI so long videos cannot slip past the monthly USD hard-stop.
+1. **No PII or secrets in Git**: Never commit personal emails, real Sheet IDs, GCP project IDs/numbers, `.env*` (except `.env.example`), `.firebaserc`, or `firebase-applet-config.json`.
+2. **No static AI API keys**: Vertex AI must authenticate via Cloud Run IAM ADC (`roles/aiplatform.user`).
+3. **Firestore deny-all**: `firestore.rules` must remain `allow read, write: if false;`. Every backend query/write must scope by verified `req.auth.uid`.
+4. **Env-driven allowlist**: Inject `ALLOWLIST_EMAILS` at deploy time only (`--set-env-vars="^|^ALLOWLIST_EMAILS=..."`).
+5. **No YouTube scraping**: Never call undocumented endpoints (`/youtubei/*`) or scrape `/watch` HTML. Only official public YouTube oEmbed (`https://www.youtube.com/oembed`), user-supplied transcripts, external JSON import, or opt-in Vertex AI `fileData` are allowed.
+6. **YouTube embed & `postMessage` policy**: `src/ui/YouTubeClipPlayer.tsx` must pin `targetOrigin`, pass `origin`, verify `event.origin === 'https://www.youtube-nocookie.com'` and `event.source === iframe.contentWindow`, keep viewport `>= 200×200px` (`min-h-[200px]`), and avoid overlays covering the player. Never loosen CSP `script-src` or re-add `modestbranding=1`.
+7. **Direct-video cost guardrail**: `allowDirectVideo` defaults to `false` and must pre-reserve `directVideoReserveInputTokens` before calling Vertex AI so long videos cannot breach the monthly USD cap.
 
----
+## 4. Local Staging, TDD & Pre-Push Workflow
 
-## 4. Standard Development, Versioning & Deploy Workflow
-
-### A. Before Running Any Cloud Command (`/bro` Rule)
-Always briefly explain in friendly Traditional Chinese what the `gcloud` command will do and its impact **before** executing it.
-
-### B. Zero-GCP Local Full-Stack Staging (`bun run dev:local`)
-Contributors and AI agents can boot the full frontend + real Express BFF + atomic `InMemoryFirestore` without any GCP project, Firebase config, or `.env.local`:
+### Local Staging (`bun run dev:local`)
+Boot the full React PWA + real Express BFF + `InMemoryFirestore` without GCP or `.env.local`:
 ```bash
 bun install
-bun run dev:local     # Launches Express BFF (http://127.0.0.1:8787) + Vite HMR (http://localhost:5173)
+bun run dev:local     # Express BFF (127.0.0.1:8787) + Vite HMR (localhost:5173)
 ```
-- **Persona Switcher (Top Amber Bar)**: Switch live between `Owner` (seeded EN/JA deck), `Friend` (empty isolated tenant), and `Stranger (403)` (live Zero-Trust allowlist block screen).
-- **Reset In-Memory State**: `curl -X POST http://127.0.0.1:8787/dev/reset` restores seeded staging data cleanly.
-- **Offline Single-File UI Preview (Optional)**: `bun run build:sandbox <output.html>` compiles the real React + Tailwind app into a standalone single-file HTML artifact (frontend sandbox only; does not exercise Express).
-- **Safety Invariant**: `server/devServer.mjs` refuses to start when `K_SERVICE` is set, and `__LOCAL_DEV_AUTH__` is tree-shaken out of production `dist/` builds.
+- Switch personas via the top bar: `Owner` (seeded EN/JA), `Friend` (isolated empty tenant), `Stranger (403)` (allowlist block screen).
+- Reset in-memory state anytime: `curl -X POST http://127.0.0.1:8787/dev/reset`.
+- `server/devServer.mjs` refuses to start when `K_SERVICE` is set; `__LOCAL_DEV_AUTH__` is tree-shaken out of production `dist/`.
+- Optional offline single-file UI preview: `bun run build:sandbox <output.html>` (frontend sandbox only; does not exercise Express).
 
-### C. TDD & Mandatory Pre-Push Verification Gate (`bun run prepush`)
-1. **Strict Minimal TDD (Red-Green-Refactor)**:
-   - Every new feature, bugfix, or compliance rule MUST start with a minimal failing test (watch it fail RED first), then write minimal code to make it GREEN, then refactor.
-   - **No test blast**: Keep tests minimal, fast, and high-signal. Every test file and `it(...)` MUST include a concise high-level comment stating **why the guard exists and what real production/security/compliance break it catches**.
-   - Key guard suites:
-     - `server/guards.tdd.test.ts` — 0-cycle DAG & no frontend Firestore, static YouTube/Zero-PII compliance scan, Taipei timezone quota rollover, Zero-SSRF validators, official oEmbed ceiling, CSP/HSTS contract.
-     - `server/security.redteam.test.ts` — 9 Zero-Trust Red-Team & direct-video budget guardrails.
-     - `server/staging.e2e.test.ts` — Real TCP Express BFF + React `<App />` full-stack integration E2E.
-2. **Mandatory Before ANY `git push` or Deploy** (1:1 identical to GitHub Actions CI):
-   ```bash
-   bun run prepush
-   ```
-   This single command runs and MUST pass 100% green:
-   - `bun run test` (all unit, UI, Red-Team, high-signal guards, and real TCP E2E suites)
-   - `bun run typecheck` (`tsc --noEmit`)
-   - `bun run lint:rules` (`eslint firestore.rules`)
-   - `bun run build` (production Vite PWA build)
-   - `node --check server.js && node --check server/devServer.mjs && node --check scripts/dev-local.mjs`
-   - `bun run verify:dist` (audits `dist/` for zero leaked dev tokens, `Local Staging`, `youtubei`, API keys, or PII)
+### TDD Rules (Minimal & High-Signal)
+- Write a minimal failing test first (verify RED), write minimal code to pass (verify GREEN), then refactor.
+- Avoid test bloat. Every test file and `it(...)` must state in a brief comment **why it exists and what real failure mode it guards against**.
+- Core suites: `server/guards.tdd.test.ts` (DAG, compliance, quota/validator/oEmbed/CSP boundaries), `server/security.redteam.test.ts` (9 security & budget guardrails), `server/staging.e2e.test.ts` (real TCP Express BFF + React `<App />` E2E).
 
-### D. Versioning (SemVer Single Source of Truth)
-- Bump `"version"` in `package.json` (`MAJOR.MINOR.PATCH`):
-  - `MAJOR`: architecture / breaking change
-  - `MINOR`: new user-facing feature
-  - `PATCH`: bug fix / polish
-- `vite.config.ts` automatically injects `__APP_VERSION__` into the UI header. On `preview---*` hostnames, the UI automatically displays a `preview` badge and unregisters stale Service Workers.
+### Mandatory Pre-Push Gate (`bun run prepush`)
+Run and pass before every `git push` or deploy (runs identically in GitHub Actions CI):
+```bash
+bun run prepush
+```
+Runs `test` → `typecheck` → `lint:rules` → `build` → `node --check` (`server.js`, `server/devServer.mjs`, `scripts/dev-local.mjs`) → `verify:dist` (ensures `dist/` contains no dev tokens, `Local Staging`, `youtubei`, API keys, or PII).
 
-### E. Two-Stage Cloud Run Deploy (NEVER Deploy Directly to 100% Prod Without User Verification)
-1. Prune devDependencies before Cloud Run source upload:
-   ```bash
-   rm -rf node_modules && bun install --production
-   ```
-2. **Stage 1 — Deploy to 0% Traffic Preview Tag** (replace `<PROJECT_ID>`, `<SERVICE_ACCOUNT>`, `<EMAILS>`):
-   ```bash
-   gcloud alpha run deploy domain-english-swipe \
-     --source . \
-     --no-build \
-     --base-image=nodejs22 \
-     --run-upload \
-     --region=asia-southeast1 \
-     --project="<PROJECT_ID>" \
-     --service-account="<SERVICE_ACCOUNT>" \
-     --set-env-vars="^|^GCP_PROJECT_ID=<PROJECT_ID>|ALLOWLIST_EMAILS=<EMAILS>" \
-     --allow-unauthenticated \
-     --max=1 \
-     --no-cpu-boost \
-     --no-traffic \
-     --tag=preview \
-     --labels=managed-by=antigravity \
-     --quiet
-   ```
-3. Share the `https://preview---...run.app` URL for the user to test on mobile/desktop.
-4. **Stage 2 — Promote to 100% Production Traffic ONLY AFTER User Confirms**:
-   ```bash
-   gcloud run services update-traffic domain-english-swipe \
-     --to-revisions="<PREVIEW_REVISION>=100" \
-     --region=asia-southeast1 \
-     --project="<PROJECT_ID>" \
-     --quiet
-   ```
-5. Verify live health (`/` returns `200`, unauthenticated `/api/me` returns `401`).
+## 5. Versioning & Two-Stage Cloud Run Deploy
+
+- **Cloud commands (`/bro` rule)**: Briefly explain what each `gcloud` command does and its impact in friendly Traditional Chinese before running it.
+- **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the header; `preview---*` hostnames show a `preview` badge and unregister stale Service Workers.
+- **Never deploy directly to 100% production traffic without user verification**:
+  1. Prune devDependencies before upload:
+     ```bash
+     rm -rf node_modules && bun install --production
+     ```
+  2. **Stage 1 — 0% traffic `preview` tag** (replace `<SERVICE_NAME>`, `<PROJECT_ID>`, `<SERVICE_ACCOUNT>`, `<EMAILS>`):
+     ```bash
+     gcloud alpha run deploy <SERVICE_NAME> \
+       --source . \
+       --no-build \
+       --base-image=nodejs22 \
+       --run-upload \
+       --region=asia-southeast1 \
+       --project="<PROJECT_ID>" \
+       --service-account="<SERVICE_ACCOUNT>" \
+       --set-env-vars="^|^GCP_PROJECT_ID=<PROJECT_ID>|ALLOWLIST_EMAILS=<EMAILS>" \
+       --allow-unauthenticated \
+       --max=1 \
+       --no-cpu-boost \
+       --no-traffic \
+       --tag=preview \
+       --labels=managed-by=antigravity \
+       --quiet
+     ```
+  3. Share `https://preview---...run.app` for verification.
+  4. **Stage 2 — Promote to 100% only after user confirms**:
+     ```bash
+     gcloud run services update-traffic <SERVICE_NAME> \
+       --to-revisions="<PREVIEW_REVISION>=100" \
+       --region=asia-southeast1 \
+       --project="<PROJECT_ID>" \
+       --quiet
+     ```
+  5. Verify live health (`/` returns `200`, unauthenticated `/api/me` returns `401`).

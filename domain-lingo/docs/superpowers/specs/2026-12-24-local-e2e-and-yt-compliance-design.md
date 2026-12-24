@@ -41,3 +41,11 @@
    - Remove "MV / 歌詞" verbatim extraction prompts/presets; focus presets on workplace, technical, and everyday spoken expressions.
    - Replace third-party podcast quotes in `src/sources/seed.ts` and `src/storage/sandboxRepo.ts` with 100% original examples.
    - Generate prompt fence nonces via `crypto.randomBytes(6).toString('hex')` and align the system instruction's fence tag with the exact runtime nonce tag.
+
+---
+
+## 4. Verification & Delivered Follow-Ups
+
+- **High-signal guard suite (`server/guards.tdd.test.ts`)**: Enforces 0-cycle DAG, no frontend Firestore imports, static YouTube/Zero-PII rules, Asia/Taipei quota rollover boundaries, Zero-SSRF validators, oEmbed 64KB cap, and CSP/HSTS contracts.
+- **React-to-BFF E2E (`server/staging.e2e.test.ts`)**: Caught and TDD-fixed a bug in `src/app/hooks/useAuthBootstrap.ts` where automatic sign-out after a `403 NOT_ALLOWLISTED` response cleared `accessDenied` immediately.
+- **Single pre-push gate (`bun run prepush`)**: Runs tests, typecheck, Firestore rules lint, production Vite build, server syntax checks, and `scripts/verify-dist.mjs` (1:1 parity with GitHub Actions CI).
