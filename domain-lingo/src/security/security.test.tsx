@@ -2,14 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { sanitizeExternalUrl } from '../domain/validation';
 import { JsonPasteIngestor } from '../ingestors/jsonPaste';
-import {
-  clearAccessToken,
-  hasValidAccessToken,
-  SCOPES,
-  setAccessToken,
-} from '../services/googleAuth';
-import { parseSheetRowsToCards, sanitizeExternalUrl } from '../sources/sheets';
 // @ts-expect-error ESM server module without .d.ts
 import { buildOwnerDocId, sanitizeCardInput } from '../../server/services/validators.mjs';
 import { SwipeCard } from '../ui/SwipeCard';
@@ -33,31 +27,7 @@ describe('Security Test Suite', () => {
       );
     });
 
-    it('neutralizes dangerous source_url in both Google Sheets rows and JSON imports', async () => {
-      const sheetCards = parseSheetRowsToCards([
-        [
-          'id',
-          'topic',
-          'source_title',
-          'source_url',
-          'scenario_zh',
-          'cloze_en',
-          'answer_phrase',
-          'full_sentence_en',
-        ],
-        [
-          'sec-sheet-1',
-          'Security',
-          'Sheet',
-          'javascript:alert(1)',
-          '情境',
-          'Test ____.',
-          'safe',
-          'Test safe.',
-        ],
-      ]);
-      expect(sheetCards[0].sourceUrl).toBe('');
-
+    it('neutralizes dangerous sourceUrl in JSON imports', async () => {
       const ingestor = new JsonPasteIngestor();
       const imported = await ingestor.ingest(
         JSON.stringify([
@@ -144,34 +114,16 @@ describe('Security Test Suite', () => {
     });
   });
 
-  describe('3. OAuth Least-Privilege & In-Memory Token Hygiene', () => {
-    it('uses spreadsheets.readonly only and never persists tokens to browser Web Storage', () => {
-      localStorage.clear();
-      sessionStorage.clear();
-
-      expect(SCOPES).toEqual([
-        'https://www.googleapis.com/auth/spreadsheets.readonly',
-      ]);
-      expect(SCOPES.some((s) => !s.endsWith('.readonly'))).toBe(false);
-
-      setAccessToken('sensitive-oauth-token', 3600);
-      expect(hasValidAccessToken()).toBe(true);
-      expect(JSON.stringify(localStorage)).not.toContain('sensitive-oauth-token');
-      expect(JSON.stringify(sessionStorage)).not.toContain('sensitive-oauth-token');
-
-      clearAccessToken();
-      expect(hasValidAccessToken()).toBe(false);
-    });
-  });
-
-  describe('4. Firestore Security Rules & Server Hardening Verification', () => {
+  describe('3. Firestore Security Rules & Server Hardening Verification', () => {
     it('verifies firestore.rules enforces Zero-Trust deny-all (backend-only DB access)', () => {
       const rules = fs.readFileSync(
         path.resolve(process.cwd(), 'firestore.rules'),
         'utf8'
       );
       expect(rules.startsWith("rules_version = '2';")).toBe(true);
-      expect(rules).not.toMatch(/allow\s+(read|write|get|list|create|update|delete)\s*:\s*if\s+(true|isAuthenticated|isOwner)/);
+      expect(rules).not.toMatch(
+        /allow\s+(read|write|get|list|create|update|delete)\s*:\s*if\s+(true|isAuthenticated|isOwner)/
+      );
       expect(rules).toContain('match /{document=**}');
       expect(rules).toContain('allow read, write: if false;');
     });
@@ -200,26 +152,19 @@ describe('Security Test Suite', () => {
       expect(combined).toContain('immutable');
     });
 
-    it('ensures firebase.ts strips user PII from errors, does not bundle Firestore client SDK, and UI hides internal env vars', () => {
+    it('ensures firebase.ts strips user PII from errors and does not bundle Firestore client SDK', () => {
       const firebaseSrc = fs.readFileSync(
         path.resolve(process.cwd(), 'src/services/firebase.ts'),
         'utf8'
       );
       expect(firebaseSrc).not.toContain('firebase/firestore');
-      expect(firebaseSrc).not.toContain('setAccessToken(');
       expect(firebaseSrc).not.toContain('providerData');
       expect(firebaseSrc).not.toContain('u?.email');
-      expect(firebaseSrc).toContain('revokeAccessToken()');
 
-      const hookSrc = fs.readFileSync(
-        path.resolve(process.cwd(), 'src/app/useStudyApp.ts'),
-        'utf8'
-      );
       const sessionHookSrc = fs.readFileSync(
         path.resolve(process.cwd(), 'src/app/hooks/useStudySession.ts'),
         'utf8'
       );
-      expect(hookSrc).not.toContain('VITE_GOOGLE_CLIENT_ID');
       expect(sessionHookSrc).toContain('deleteReview(');
     });
 

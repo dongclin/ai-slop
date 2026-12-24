@@ -75,11 +75,6 @@ export function createStudyRoutes({ db, config }) {
             ownerId: uid,
             displayMode: prefData.displayMode === 'detail' ? 'detail' : 'compact',
             speechRate: Number(prefData.speechRate ?? 1.0),
-            spreadsheetId: String(prefData.spreadsheetId ?? ''),
-            lastSyncedAt:
-              typeof prefData.lastSyncedAt === 'number' && prefData.lastSyncedAt > 0
-                ? prefData.lastSyncedAt
-                : null,
           }
         : null;
 

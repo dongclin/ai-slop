@@ -13,7 +13,7 @@ export function buildCspHeader(projectId = '') {
     "style-src 'self' 'unsafe-inline' https://accounts.google.com",
     "img-src 'self' data: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://apis.google.com https://sheets.googleapis.com https://www.googleapis.com",
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://accounts.google.com https://apis.google.com https://www.googleapis.com",
     `frame-src 'self' https://accounts.google.com https://apis.google.com${firebaseOrigin} https://www.youtube-nocookie.com`,
     "frame-ancestors 'none'",
     "object-src 'none'",

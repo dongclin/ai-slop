@@ -1,11 +1,8 @@
 import type { User } from 'firebase/auth';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { Card, DisplayMode, UserPreferences } from '../../domain/types';
-import { extractSpreadsheetId } from '../../domain/validation';
 import type { MaterialIngestor } from '../../ingestors/interface';
 import { auth } from '../../services/firebase';
-import { isWorkspaceAuthConfigured } from '../../services/googleAuth';
-import type { CardSource } from '../../sources/interface';
 import type { CardRepository, ProgressRepository } from '../../storage/interface';
 import { formatUserError, mergeCardsById } from './helpers';
 
@@ -13,53 +10,36 @@ export function usePreferencesAndImport({
   cardRepo,
   progressRepo,
   ingestors,
-  createSheetsSource,
   ensureSignedIn,
   displayMode,
   speechRate,
-  spreadsheetId,
-  lastSyncedAt,
   bookmarkedIds,
   setCards,
   setBookmarkedIds,
   setDisplayMode,
   setSpeechRate,
-  setSpreadsheetId,
-  setLastSyncedAt,
   setStatusMessage,
   setErrorMessage,
 }: {
   cardRepo: CardRepository;
   progressRepo: ProgressRepository;
   ingestors: MaterialIngestor[];
-  createSheetsSource: (spreadsheetId: string) => CardSource;
   ensureSignedIn: () => Promise<User | null>;
   displayMode: DisplayMode;
   speechRate: number;
-  spreadsheetId: string;
-  lastSyncedAt: number | null;
   bookmarkedIds: Set<string>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
   setBookmarkedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
   setDisplayMode: React.Dispatch<React.SetStateAction<DisplayMode>>;
   setSpeechRate: React.Dispatch<React.SetStateAction<number>>;
-  setSpreadsheetId: React.Dispatch<React.SetStateAction<string>>;
-  setLastSyncedAt: React.Dispatch<React.SetStateAction<number | null>>;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
   setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>;
 }) {
-  const [syncing, setSyncing] = useState(false);
-
-  const prefsRef = useRef({
-    displayMode,
-    speechRate,
-    spreadsheetId,
-    lastSyncedAt,
-  });
+  const prefsRef = useRef({ displayMode, speechRate });
 
   useEffect(() => {
-    prefsRef.current = { displayMode, speechRate, spreadsheetId, lastSyncedAt };
-  }, [displayMode, speechRate, spreadsheetId, lastSyncedAt]);
+    prefsRef.current = { displayMode, speechRate };
+  }, [displayMode, speechRate]);
 
   const persistPrefs = useCallback(
     async (
@@ -71,53 +51,14 @@ export function usePreferencesAndImport({
         ownerId: targetUser.uid,
         displayMode: overrides.displayMode ?? latest.displayMode,
         speechRate: overrides.speechRate ?? latest.speechRate,
-        spreadsheetId:
-          overrides.spreadsheetId !== undefined
-            ? overrides.spreadsheetId
-            : latest.spreadsheetId,
-        lastSyncedAt:
-          overrides.lastSyncedAt !== undefined
-            ? overrides.lastSyncedAt
-            : latest.lastSyncedAt,
       };
       prefsRef.current = {
         displayMode: next.displayMode,
         speechRate: next.speechRate,
-        spreadsheetId: next.spreadsheetId,
-        lastSyncedAt: next.lastSyncedAt,
       };
       await progressRepo.savePreferences(targetUser.uid, next);
     },
     [progressRepo]
-  );
-
-  const handleSaveSpreadsheetId = useCallback(
-    async (rawInput: string) => {
-      setErrorMessage(null);
-      setStatusMessage(null);
-      const trimmed = rawInput.trim();
-      const extracted = trimmed ? extractSpreadsheetId(trimmed) : '';
-      if (trimmed && !extracted) {
-        setErrorMessage('無法辨識試算表網址或 ID，請貼上完整的 Google 試算表連結。');
-        return false;
-      }
-
-      const activeUser = await ensureSignedIn();
-      if (!activeUser) return false;
-
-      setSpreadsheetId(extracted);
-      try {
-        await persistPrefs(activeUser, { spreadsheetId: extracted });
-        setStatusMessage(
-          extracted ? '已綁定你的個人 Google 試算表。' : '已清除試算表綁定。'
-        );
-        return true;
-      } catch (err) {
-        setErrorMessage(formatUserError(err, '儲存試算表設定失敗。'));
-        return false;
-      }
-    },
-    [ensureSignedIn, persistPrefs, setErrorMessage, setSpreadsheetId, setStatusMessage]
   );
 
   const handleToggleDisplayMode = useCallback(
@@ -172,58 +113,6 @@ export function usePreferencesAndImport({
     [bookmarkedIds, progressRepo, setBookmarkedIds, setErrorMessage]
   );
 
-  const handleSyncSheets = useCallback(async () => {
-    setErrorMessage(null);
-    setStatusMessage(null);
-
-    const activeUser = await ensureSignedIn();
-    if (!activeUser) return;
-
-    if (!spreadsheetId.trim()) {
-      setErrorMessage('請先點「設定試算表」貼上你自己的 Google 試算表連結。');
-      return;
-    }
-
-    if (!isWorkspaceAuthConfigured()) {
-      setErrorMessage(
-        '目前尚未綁定試算表直接讀取權限。你仍可透過「＋ 新增教材」貼上 YouTube 影片連結或 JSON 卡包。'
-      );
-      return;
-    }
-
-    setSyncing(true);
-    try {
-      const source = createSheetsSource(spreadsheetId);
-      const sheetCards = await source.fetchCards();
-      if (sheetCards.length === 0) {
-        setStatusMessage('試算表中目前沒有可同步的有效卡片。');
-        return;
-      }
-      await cardRepo.upsertCards(activeUser.uid, sheetCards);
-      setCards((prev) => mergeCardsById(prev, sheetCards));
-      const now = Date.now();
-      setLastSyncedAt(now);
-      await persistPrefs(activeUser, { lastSyncedAt: now, spreadsheetId });
-      setStatusMessage(`已從 Google 試算表同步 ${sheetCards.length} 張卡片。`);
-    } catch (err) {
-      setErrorMessage(
-        formatUserError(err, '同步試算表失敗，請重新授權後再試。')
-      );
-    } finally {
-      setSyncing(false);
-    }
-  }, [
-    cardRepo,
-    createSheetsSource,
-    ensureSignedIn,
-    persistPrefs,
-    setCards,
-    setErrorMessage,
-    setLastSyncedAt,
-    setStatusMessage,
-    spreadsheetId,
-  ]);
-
   const handleImportPack = useCallback(
     async (rawInput: string): Promise<{ count: number; warnings: string[] }> => {
       setErrorMessage(null);
@@ -257,12 +146,9 @@ export function usePreferencesAndImport({
   );
 
   return {
-    syncing,
-    handleSaveSpreadsheetId,
     handleToggleDisplayMode,
     handleToggleSpeechRate,
     handleToggleBookmark,
-    handleSyncSheets,
     handleImportPack,
   };
 }

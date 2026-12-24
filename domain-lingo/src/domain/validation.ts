@@ -51,13 +51,3 @@ export function normalizeCardType(raw: string): CardType {
 export function normalizeStatus(raw: string): CardStatus {
   return raw.trim().toLowerCase() === 'archived' ? 'archived' : 'active';
 }
-
-const SPREADSHEET_ID_RE = /^[a-zA-Z0-9_-]{10,128}$/;
-
-export function extractSpreadsheetId(raw: string): string {
-  const trimmed = raw.trim();
-  if (!trimmed) return '';
-  const urlMatch = trimmed.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]{10,128})/);
-  if (urlMatch) return urlMatch[1];
-  return SPREADSHEET_ID_RE.test(trimmed) ? trimmed : '';
-}

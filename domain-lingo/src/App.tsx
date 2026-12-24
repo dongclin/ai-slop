@@ -151,10 +151,6 @@ export function App() {
         totalActiveCount={totalActiveCount}
         bookmarkedCount={app.bookmarkedIds.size}
         sessionLimit={app.sessionLimit}
-        spreadsheetId={localPlayer ? '' : app.spreadsheetId}
-        spreadsheetUrl={localPlayer ? null : app.spreadsheetUrl}
-        lastSyncedAt={localPlayer ? null : app.lastSyncedAt}
-        syncing={app.syncing}
         statusMessage={app.statusMessage}
         errorMessage={app.errorMessage}
         needsExternalSignInUrl={app.needsExternalSignInUrl}
@@ -164,12 +160,10 @@ export function App() {
         onSelectTopic={app.setActiveTopic}
         onSelectSource={app.setActiveSource}
         onChangeSessionLimit={app.setSessionLimit}
-        onSaveSpreadsheetId={localPlayer ? undefined : app.handleSaveSpreadsheetId}
         onToggleDisplayMode={(mode) => void app.handleToggleDisplayMode(mode)}
         onStartStudy={(dueOnly, mode) => app.startSession(dueOnly, mode)}
         onOpenVocabBook={() => app.setView('vocab')}
-        onSyncSheets={localPlayer ? undefined : () => void app.handleSyncSheets()}
-        onExportBackup={localPlayer ? handleExportBackup : undefined}
+        onExportBackup={app.cards.length > 0 ? handleExportBackup : undefined}
         onImportPack={app.handleImportPack}
         onArchiveSource={(title, archived) => void app.handleArchiveSource(title, archived)}
         onDeleteSource={(title) => void app.handleDeleteSource(title)}

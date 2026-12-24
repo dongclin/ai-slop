@@ -1,10 +1,6 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
 import { useCallback, useEffect, useState } from 'react';
-import type {
-  Card,
-  DisplayMode,
-  ReviewRecord,
-} from '../../domain/types';
+import type { Card, DisplayMode, ReviewRecord } from '../../domain/types';
 import { ApiError, zeroTrustApi } from '../../services/apiClient';
 import {
   auth,
@@ -14,16 +10,12 @@ import {
   signInWithGoogle,
   signOutUser,
 } from '../../services/firebase';
-import { clearAccessToken, initGoogleAuth } from '../../services/googleAuth';
 import {
   isLocalDevAuthMode,
   subscribeLocalDevAuth,
 } from '../../services/localDevAuth';
 import type { CardRepository, ProgressRepository } from '../../storage/interface';
-import {
-  isSandboxMode,
-  SANDBOX_USER,
-} from '../../storage/sandboxRepo';
+import { isSandboxMode, SANDBOX_USER } from '../../storage/sandboxRepo';
 import { formatUserError } from './helpers';
 
 export function useAuthBootstrap({
@@ -47,8 +39,6 @@ export function useAuthBootstrap({
   onApplyPreferences: (prefs: {
     displayMode: DisplayMode;
     speechRate: number;
-    spreadsheetId: string;
-    lastSyncedAt: number | null;
   }) => void;
   onSetNowTick: (now: number) => void;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
@@ -65,10 +55,6 @@ export function useAuthBootstrap({
   );
 
   useEffect(() => {
-    const timer =
-      isSandboxMode() || isLocalDevAuthMode()
-        ? null
-        : window.setTimeout(() => initGoogleAuth(), 400);
     const refreshClock = () => {
       if (document.visibilityState === 'visible') {
         onSetNowTick(Date.now());
@@ -77,7 +63,6 @@ export function useAuthBootstrap({
     document.addEventListener('visibilitychange', refreshClock);
     window.addEventListener('focus', refreshClock);
     return () => {
-      if (timer !== null) window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', refreshClock);
       window.removeEventListener('focus', refreshClock);
     };
@@ -100,8 +85,6 @@ export function useAuthBootstrap({
           onApplyPreferences({
             displayMode: progress.preferences.displayMode,
             speechRate: progress.preferences.speechRate || 1.0,
-            spreadsheetId: progress.preferences.spreadsheetId || '',
-            lastSyncedAt: progress.preferences.lastSyncedAt,
           });
         }
       }
@@ -133,7 +116,6 @@ export function useAuthBootstrap({
 
       if (!nextUser) {
         setLoadingAccount(false);
-        clearAccessToken();
         return;
       }
 
@@ -161,8 +143,6 @@ export function useAuthBootstrap({
             onApplyPreferences({
               displayMode: data.preferences.displayMode,
               speechRate: data.preferences.speechRate || 1.0,
-              spreadsheetId: data.preferences.spreadsheetId || '',
-              lastSyncedAt: data.preferences.lastSyncedAt,
             });
           }
         })

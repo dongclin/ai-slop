@@ -211,19 +211,9 @@ export function sanitizePreferencesInput(raw, ownerId) {
   const speechRate = Number.isFinite(rawRate)
     ? Math.min(Math.max(rawRate, 0.5), 1.5)
     : 1.0;
-  const spreadsheetId = clampStr(raw.spreadsheetId, 128);
-  const out = {
+  return {
     ownerId,
     displayMode,
     speechRate,
-    spreadsheetId,
   };
-  if (
-    typeof raw.lastSyncedAt === 'number' &&
-    Number.isFinite(raw.lastSyncedAt) &&
-    raw.lastSyncedAt > 0
-  ) {
-    out.lastSyncedAt = raw.lastSyncedAt;
-  }
-  return out;
 }

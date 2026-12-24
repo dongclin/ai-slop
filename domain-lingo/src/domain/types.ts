@@ -55,8 +55,6 @@ export interface UserPreferences {
   ownerId: string;
   displayMode: DisplayMode;
   speechRate: number;
-  spreadsheetId: string;
-  lastSyncedAt: number | null;
 }
 
 export interface TopicSummary {

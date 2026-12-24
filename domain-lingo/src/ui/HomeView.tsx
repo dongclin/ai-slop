@@ -18,7 +18,6 @@ import type {
 } from '../domain/types';
 import type { ThemeMode } from '../services/theme';
 import { GoogleAuthorizeButton } from './GoogleAuthorizeButton';
-import { CardBankSection } from './home/CardBankSection';
 import { HomeHeroCard } from './home/HomeHeroCard';
 import { SourceListSection } from './home/SourceListSection';
 
@@ -44,10 +43,6 @@ export function HomeView({
   totalActiveCount,
   bookmarkedCount,
   sessionLimit,
-  spreadsheetId = '',
-  spreadsheetUrl = null,
-  lastSyncedAt,
-  syncing,
   statusMessage,
   errorMessage,
   needsExternalSignInUrl,
@@ -57,11 +52,9 @@ export function HomeView({
   onSelectTopic,
   onSelectSource,
   onChangeSessionLimit,
-  onSaveSpreadsheetId,
   onToggleDisplayMode,
   onStartStudy,
   onOpenVocabBook,
-  onSyncSheets,
   onExportBackup,
   onImportPack,
   onArchiveSource,
@@ -87,10 +80,6 @@ export function HomeView({
   totalActiveCount: number;
   bookmarkedCount: number;
   sessionLimit: number;
-  spreadsheetId?: string;
-  spreadsheetUrl?: string | null;
-  lastSyncedAt: number | null;
-  syncing: boolean;
   statusMessage: string | null;
   errorMessage: string | null;
   needsExternalSignInUrl: string | null;
@@ -100,11 +89,9 @@ export function HomeView({
   onSelectTopic: (topic: string) => void;
   onSelectSource: (source: string) => void;
   onChangeSessionLimit: (limit: number) => void;
-  onSaveSpreadsheetId?: (rawUrlOrId: string) => Promise<boolean>;
   onToggleDisplayMode: (mode: DisplayMode) => void;
   onStartStudy: (dueOnly: boolean, mode: StudyMode) => void;
   onOpenVocabBook: () => void;
-  onSyncSheets?: () => void;
   onExportBackup?: () => void;
   onImportPack: (raw: string) => Promise<{ count: number; warnings: string[] }>;
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
@@ -278,7 +265,7 @@ export function HomeView({
         onSignOut={onSignOut}
       />
 
-      {/* Primary Add Material Action (prominent, single source of truth, zero header crowding) */}
+      {/* Primary Add Material Action (single source of truth across Cloud Run & Local Player) */}
       {(userEmail || localPlayerMode) && !accessDenied && totalActiveCount > 0 && (
         <button
           type="button"
@@ -358,20 +345,8 @@ export function HomeView({
         onRenameSource={onRenameSource}
       />
 
-      {/* Card Bank Management (Cloud Run / Sheets mode only) */}
-      {!localPlayerMode && (
-        <CardBankSection
-          spreadsheetId={spreadsheetId}
-          spreadsheetUrl={spreadsheetUrl}
-          lastSyncedAt={lastSyncedAt}
-          syncing={syncing}
-          onSaveSpreadsheetId={onSaveSpreadsheetId}
-          onSyncSheets={onSyncSheets}
-        />
-      )}
-
-      {/* Subtle Secondary Backup Action (Local Player Mode) */}
-      {localPlayerMode && onExportBackup && (
+      {/* Subtle Secondary Backup Action (Cloud Run & Local Player) */}
+      {onExportBackup && (
         <div className="mt-6 flex justify-center">
           <button
             type="button"
@@ -387,7 +362,7 @@ export function HomeView({
       {/* YouTube Embedded Player & Study Compliance Disclosure */}
       <footer
         className={`${
-          localPlayerMode && onExportBackup ? 'mt-3' : 'mt-6'
+          onExportBackup ? 'mt-3' : 'mt-6'
         } border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400 dark:border-zinc-800 dark:text-zinc-500`}
       >
         <p>
@@ -413,7 +388,7 @@ export function HomeView({
           </a>
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
-          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.6.0'}
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.7.0'}
           {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>

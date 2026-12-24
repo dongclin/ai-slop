@@ -38,8 +38,6 @@ export class ApiProgressRepository implements ProgressRepository {
     await zeroTrustApi.savePreferences({
       displayMode: prefs.displayMode,
       speechRate: prefs.speechRate,
-      spreadsheetId: prefs.spreadsheetId,
-      lastSyncedAt: prefs.lastSyncedAt,
     });
   }
 }

@@ -4,8 +4,6 @@ import type { MaterialIngestor } from '../ingestors/interface';
 import { JsonPasteIngestor } from '../ingestors/jsonPaste';
 import type { ReviewScheduler } from '../scheduler/interface';
 import { SessionLeitnerScheduler } from '../scheduler/leitner';
-import type { CardSource } from '../sources/interface';
-import { GoogleSheetsCardSource } from '../sources/sheets';
 import { ApiCardRepository, ApiProgressRepository } from '../storage/api';
 import type { CardRepository, ProgressRepository } from '../storage/interface';
 import {
@@ -20,7 +18,6 @@ export interface AppContainer {
   readonly progressRepo: ProgressRepository;
   readonly speech: SpeechService;
   readonly ingestors: MaterialIngestor[];
-  createSheetsSource(spreadsheetId: string): CardSource;
 }
 
 let singleton: AppContainer | null = null;
@@ -36,8 +33,6 @@ export function getAppContainer(): AppContainer {
         : new ApiProgressRepository(),
       speech: new WebSpeechService(),
       ingestors: [new JsonPasteIngestor()],
-      createSheetsSource: (spreadsheetId: string) =>
-        new GoogleSheetsCardSource(spreadsheetId),
     };
   }
   return singleton;

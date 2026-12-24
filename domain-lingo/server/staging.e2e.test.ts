@@ -152,8 +152,6 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
       body: JSON.stringify({
         displayMode: 'detail',
         speechRate: 0.85,
-        spreadsheetId: '',
-        lastSyncedAt: null,
       }),
     });
     expect(prefRes.status).toBe(200);

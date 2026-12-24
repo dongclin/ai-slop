@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Card, ReviewRecord, UserPreferences } from '../domain/types';
 import { JsonPasteIngestor } from '../ingestors/jsonPaste';
 import { SessionLeitnerScheduler } from '../scheduler/leitner';
-import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 import type { CardRepository, ProgressRepository } from '../storage/interface';
+import { TEST_CARDS as SEED_CARDS } from '../test/fixtures';
 
 type MockUser = { uid: string; email: string } | null;
 
@@ -13,7 +13,7 @@ const { mockAuth, authRef } = vi.hoisted(() => ({
   authRef: { listener: null as ((u: MockUser) => void) | null },
 }));
 
-// Strict owner-isolated in-memory database mirroring firestore.rules partitioning
+// Strict owner-isolated in-memory database mirroring backend UID partitioning
 class IsolatedMultiTenantStore {
   cards = new Map<string, Card[]>();
   reviews = new Map<string, Map<string, ReviewRecord>>();
@@ -78,29 +78,28 @@ vi.mock('firebase/auth', () => ({
 
 vi.mock('../services/firebase', () => ({
   auth: mockAuth,
-  db: {},
   getStandaloneBrowserUrl: () => 'https://example.run.app/',
   isEmbeddedPreview: () => false,
   SignInPopupFallbackError: class extends Error {
     code = '';
     standaloneUrl = '';
   },
-  signInWithGoogle: async () => mockAuth.currentUser,
-  signOutUser: async () => {
+  signInWithGoogle: vi.fn(),
+  signOutUser: vi.fn(async () => {
     mockAuth.currentUser = null;
     authRef.listener?.(null);
-  },
+  }),
 }));
 
 vi.mock('./container', () => ({
   getAppContainer: () => {
-    const repos = store.createRepos();
+    const { cardRepo, progressRepo } = store.createRepos();
     return {
-      ...repos,
       scheduler: new SessionLeitnerScheduler(),
+      cardRepo,
+      progressRepo,
       speech: { isSupported: () => false, speak: vi.fn(), stop: vi.fn() },
       ingestors: [new JsonPasteIngestor()],
-      createSheetsSource: vi.fn(),
     };
   },
 }));
@@ -116,27 +115,23 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
   beforeEach(() => {
     store = new IsolatedMultiTenantStore();
     mockAuth.currentUser = null;
-    authRef.listener = null;
+  });
 
-    // Seed Account A's private DB with Syntax #1064 video & private Sheet
+  it('keeps Test Account A and Test Account B 100% isolated across cards, reviews, bookmarks, and display preferences', async () => {
+    // Pre-populate Test Account A with 2 personal cards & detail displayMode
     store.cards.set('user_alpha', [SEED_CARDS[0], SEED_CARDS[1]]);
     store.prefs.set('user_alpha', {
       ownerId: 'user_alpha',
       displayMode: 'detail',
       speechRate: 0.85,
-      spreadsheetId: 'sheet-alpha-private-12345',
-      lastSyncedAt: null,
     });
-  });
 
-  it('keeps Test Account A and Test Account B 100% isolated across cards, reviews, bookmarks, and personal Sheet URLs', async () => {
     const { result } = renderHook(() => useStudyApp());
 
-    // 1. Logged-out visitor sees ZERO cards and NO private Sheet URL
+    // 1. Logged-out visitor sees ZERO cards
     expect(result.current.cards).toHaveLength(0);
-    expect(result.current.spreadsheetUrl).toBeNull();
 
-    // 2. Test Account A logs in -> sees only Account A's 2 seeded cards & private Sheet
+    // 2. Test Account A logs in -> sees only Account A's 2 seeded cards & preferences
     await act(async () => {
       switchTestAccount({ uid: 'user_alpha', email: 'alpha@test.dev' });
     });
@@ -144,7 +139,7 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
       SEED_CARDS[0].id,
       SEED_CARDS[1].id,
     ]);
-    expect(result.current.spreadsheetUrl).toContain('sheet-alpha-private-12345');
+    expect(result.current.displayMode).toBe('detail');
 
     act(() => {
       result.current.startSession(true, 'auto');
@@ -163,19 +158,17 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
     expect(result.current.cards).toHaveLength(0);
     expect(result.current.reviews.size).toBe(0);
     expect(result.current.bookmarkedIds.size).toBe(0);
-    expect(result.current.spreadsheetUrl).toBeNull();
 
     await act(async () => {
       switchTestAccount({ uid: 'user_beta', email: 'beta@test.dev' });
     });
 
-    // Account B MUST start completely empty (no Syntax #1064 video, no Account A Sheet)
+    // Account B MUST start completely empty
     expect(result.current.cards).toHaveLength(0);
     expect(result.current.reviews.size).toBe(0);
     expect(result.current.bookmarkedIds.size).toBe(0);
-    expect(result.current.spreadsheetUrl).toBeNull();
 
-    // Account B imports their own custom card, binds their own Sheet, swipes & bookmarks it
+    // Account B imports their own custom card, swipes & bookmarks it
     const betaPack = JSON.stringify([
       {
         id: 'beta-finance-01',
@@ -190,13 +183,10 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
 
     await act(async () => {
       await result.current.handleImportPack(betaPack);
-      await result.current.handleSaveSpreadsheetId(
-        'https://docs.google.com/spreadsheets/d/sheet-beta-private-98765/edit'
-      );
+      await result.current.handleToggleDisplayMode('compact');
     });
 
     expect(result.current.cards.map((c) => c.id)).toEqual(['beta-finance-01']);
-    expect(result.current.spreadsheetUrl).toContain('sheet-beta-private-98765');
 
     act(() => {
       result.current.startSession(true, 'auto');
@@ -219,6 +209,6 @@ describe('Multi-User Isolation (Test Account A vs Test Account B)', () => {
     expect(result.current.reviews.has('beta-finance-01')).toBe(false);
     expect(result.current.bookmarkedIds.has(SEED_CARDS[0].id)).toBe(true);
     expect(result.current.bookmarkedIds.has('beta-finance-01')).toBe(false);
-    expect(result.current.spreadsheetUrl).toContain('sheet-alpha-private-12345');
+    expect(result.current.displayMode).toBe('detail');
   });
 });

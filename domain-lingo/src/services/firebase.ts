@@ -8,7 +8,6 @@ import {
   type User,
 } from 'firebase/auth';
 import { isSandboxMode, SANDBOX_USER } from '../storage/sandboxRepo';
-import { revokeAccessToken } from './googleAuth';
 import {
   getLocalDevUser,
   isLocalDevAuthMode,
@@ -132,7 +131,6 @@ export async function signInWithGoogle(): Promise<User> {
 }
 
 export async function signOutUser(): Promise<void> {
-  revokeAccessToken();
   if (isLocalDevAuthMode()) {
     setLocalDevPersona(null);
     return;

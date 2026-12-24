@@ -5,7 +5,6 @@ import type {
   ReviewRecord,
   StudyMode,
 } from '../domain/types';
-import { isWorkspaceAuthConfigured } from '../services/googleAuth';
 import { getAppContainer } from './container';
 import { formatUserError, type UndoSnapshot } from './hooks/helpers';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
@@ -25,8 +24,6 @@ export function useStudyApp() {
   const [displayMode, setDisplayMode] = useState<DisplayMode>('compact');
   const [studyMode, setStudyMode] = useState<StudyMode>('auto');
   const [speechRate, setSpeechRate] = useState<number>(1.0);
-  const [spreadsheetId, setSpreadsheetId] = useState<string>('');
-  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
   const [activeTopic, setActiveTopic] = useState<string>('ALL');
   const [activeSource, setActiveSource] = useState<string>('ALL');
@@ -43,8 +40,6 @@ export function useStudyApp() {
     setCards([]);
     setReviews(new Map());
     setBookmarkedIds(new Set());
-    setSpreadsheetId('');
-    setLastSyncedAt(null);
     setActiveTopic('ALL');
     setActiveSource('ALL');
     resetSessionRef.current();
@@ -54,16 +49,9 @@ export function useStudyApp() {
   }, []);
 
   const handleApplyPreferences = useCallback(
-    (prefs: {
-      displayMode: DisplayMode;
-      speechRate: number;
-      spreadsheetId: string;
-      lastSyncedAt: number | null;
-    }) => {
+    (prefs: { displayMode: DisplayMode; speechRate: number }) => {
       setDisplayMode(prefs.displayMode);
       setSpeechRate(prefs.speechRate);
-      setSpreadsheetId(prefs.spreadsheetId);
-      setLastSyncedAt(prefs.lastSyncedAt);
     },
     []
   );
@@ -87,7 +75,6 @@ export function useStudyApp() {
     activeTopic,
     activeSource,
     nowTick,
-    spreadsheetId,
     scheduler: container.scheduler,
   });
 
@@ -115,19 +102,14 @@ export function useStudyApp() {
     cardRepo: container.cardRepo,
     progressRepo: container.progressRepo,
     ingestors: container.ingestors,
-    createSheetsSource: container.createSheetsSource,
     ensureSignedIn: authState.ensureSignedIn,
     displayMode,
     speechRate,
-    spreadsheetId,
-    lastSyncedAt,
     bookmarkedIds,
     setCards,
     setBookmarkedIds,
     setDisplayMode,
     setSpeechRate,
-    setSpreadsheetId,
-    setLastSyncedAt,
     setStatusMessage,
     setErrorMessage,
   });
@@ -164,8 +146,6 @@ export function useStudyApp() {
     studyMode,
     setStudyMode,
     speechRate,
-    spreadsheetId,
-    lastSyncedAt,
     activeTopic,
     setActiveTopic,
     activeSource,
@@ -178,7 +158,6 @@ export function useStudyApp() {
     errorMessage,
     clearMessages,
     speechSupported: container.speech.isSupported(),
-    workspaceConfigured: isWorkspaceAuthConfigured(),
     ...selectors,
     ...session,
     ...prefsAndImport,

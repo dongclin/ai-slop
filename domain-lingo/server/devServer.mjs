@@ -110,8 +110,6 @@ export async function seedDevDatabase(db) {
     ownerId,
     displayMode: 'compact',
     speechRate: 1.0,
-    spreadsheetId: '',
-    lastSyncedAt: null,
   });
   await batch.commit();
 }

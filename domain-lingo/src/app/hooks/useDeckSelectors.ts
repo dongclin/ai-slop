@@ -17,7 +17,6 @@ export function useDeckSelectors({
   activeTopic,
   activeSource,
   nowTick,
-  spreadsheetId,
   scheduler,
 }: {
   cards: Card[];
@@ -25,7 +24,6 @@ export function useDeckSelectors({
   activeTopic: string;
   activeSource: string;
   nowTick: number;
-  spreadsheetId: string;
   scheduler: ReviewScheduler;
 }) {
   const languageFilteredCards = cards;
@@ -106,12 +104,6 @@ export function useDeckSelectors({
     }).length;
   }, [scheduler, languageFilteredCards, reviews, activeTopic, activeSource, nowTick]);
 
-  const spreadsheetUrl = useMemo(() => {
-    const id = spreadsheetId.trim();
-    if (!id) return null;
-    return `https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/edit`;
-  }, [spreadsheetId]);
-
   return {
     languageFilteredCards,
     topicSummaries,
@@ -119,6 +111,5 @@ export function useDeckSelectors({
     sourceMetadata,
     archivedSources,
     dueCountForSelection,
-    spreadsheetUrl,
   };
 }

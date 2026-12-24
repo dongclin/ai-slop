@@ -2,6 +2,19 @@
 
 A mobile-first spaced-repetition swipe PWA for turning YouTube talks and transcripts into active speaking flashcards.
 
+## Why Domain Lingo? (Pain Points & Landscape)
+
+Several mature tools already turn videos into flashcards—**Language Reactor**, **Migaku**, **Trancy**, **LingQ**, **VoiceTube**, and AI-to-Anki pipelines (**asbplayer**, **CardBunny**, **LingoFuse**). Domain Lingo exists for a narrower set of pain points that those tools often leave unresolved:
+
+| Pain Point in Existing Tools | How Domain Lingo Approaches It |
+|---|---|
+| **Passive recognition ≠ active speaking**: Most subtitle miners optimize for *understanding* words while watching, not recalling natural domain phrasing in real meetings. | **Output-first cards**: Front shows the speaking scenario (intent) + uniform cloze, contrasting plain English vs. the idiomatic target phrase (`Learn → 4-Choice Quiz → Cloze Recall`). |
+| **Subscription fatigue & Anki admin**: Paid extensions/apps ($3.5–$15/mo), paid iOS Anki ($25), or exporting CSVs that turn study into file management. | **Bring-Your-Own-AI, $0 server AI cost**: Copy a structured prompt into your own Gemini/ChatGPT/AI Studio (or run the `/domain-lingo-deck` agent skill), paste the JSON, and drill immediately in a mobile PWA. |
+| **Desktop-extension lock-in & brittle scraping**: Many tools require Chrome extensions or rely on fragile YouTube transcript scrapers. | **Mobile-first & ToS-friendly**: Zero browser extensions and zero YouTube scraping; every card stays linked to an inline `±3s` `youtube-nocookie.com` shadowing clip. |
+| **Curated libraries don't match niche work domains**: Apps like VoiceTube restrict shadowing to their catalog rather than the specific engineering talks or podcasts you watch. | **Any topic, uniform decks**: Turn any talk, interview, or personal notes into a topic-tagged deck in seconds. |
+
+> **Honest trade-off (when to use something else)**: If you want real-time dual subtitles on Netflix/YouTube desktop, AI pronunciation scoring, or huge pre-built community decks, **Trancy**, **Language Reactor**, or **Migaku + Anki** will serve you better.
+
 ## Zero-GCP Quick Try (Mobile & Desktop)
 
 Try Domain Lingo immediately with **zero GCP setup, zero backend, and zero sign-in**:
@@ -136,7 +149,7 @@ flowchart LR
 3. **Grant IAM roles** to your Cloud Run service account: `roles/datastore.user` and `roles/firebaseauth.viewer`. Restrict the Firebase Web API key to `identitytoolkit.googleapis.com` and `securetoken.googleapis.com`.
 4. **Run the two-stage release SOP** (0% traffic `preview` tag → mobile/desktop verification → 100% promotion) documented in [`AGENTS.md §5`](./AGENTS.md#5-versioning--two-stage-cloud-run-deploy).
 
-> **Compliance note**: Intended for personal study and small allowlisted deployments. Users are responsible for respecting content copyrights and third-party terms ([YouTube Terms of Service](https://www.youtube.com/t/terms), [Google Privacy Policy](https://policies.google.com/privacy)). Public deployments serving >100 users with optional Google Sheets sync (`spreadsheets.readonly`) require Google OAuth App Verification and a public Privacy Policy.
+> **Compliance note**: Intended for personal study and small allowlisted deployments. Users are responsible for respecting content copyrights and third-party terms ([YouTube Terms of Service](https://www.youtube.com/t/terms), [Google Privacy Policy](https://policies.google.com/privacy)).
 
 ## License
 
