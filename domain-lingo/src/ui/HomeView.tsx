@@ -1,9 +1,11 @@
 import {
   AlertTriangle,
   BookMarked,
+  Download,
   ExternalLink,
   LogOut,
   Moon,
+  Plus,
   Sparkles,
   Sun,
   X,
@@ -154,6 +156,19 @@ export function HomeView({
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {(userEmail || localPlayerMode) && !accessDenied && (
+            <button
+              type="button"
+              aria-label="新增教材"
+              title="新增教材"
+              onClick={() => setImportOpen(true)}
+              className="inline-flex h-9 items-center justify-center gap-1 rounded-full bg-zinc-900 px-3 text-xs font-bold text-white shadow-2xs transition hover:bg-zinc-800 active:scale-95 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>新增</span>
+            </button>
+          )}
+
           {onToggleTheme && (
             <button
               type="button"
@@ -417,21 +432,40 @@ export function HomeView({
         onRenameSource={onRenameSource}
       />
 
-      {/* Card Bank Management & Weekly Quota Hint */}
-      <CardBankSection
-        spreadsheetId={spreadsheetId}
-        spreadsheetUrl={spreadsheetUrl}
-        lastSyncedAt={lastSyncedAt}
-        syncing={syncing}
-        quota={quota}
-        onSaveSpreadsheetId={onSaveSpreadsheetId}
-        onSyncSheets={onSyncSheets}
-        onExportBackup={onExportBackup}
-        onOpenImport={() => setImportOpen(true)}
-      />
+      {/* Card Bank Management & Weekly Quota Hint (Cloud Run / Sheets mode only) */}
+      {!localPlayerMode && (
+        <CardBankSection
+          spreadsheetId={spreadsheetId}
+          spreadsheetUrl={spreadsheetUrl}
+          lastSyncedAt={lastSyncedAt}
+          syncing={syncing}
+          quota={quota}
+          onSaveSpreadsheetId={onSaveSpreadsheetId}
+          onSyncSheets={onSyncSheets}
+          onOpenImport={() => setImportOpen(true)}
+        />
+      )}
+
+      {/* Subtle Secondary Backup Action (Local Player Mode) */}
+      {localPlayerMode && onExportBackup && (
+        <div className="mt-6 flex justify-center">
+          <button
+            type="button"
+            onClick={onExportBackup}
+            className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-stone-500 transition hover:bg-stone-200/60 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          >
+            <Download className="h-3.5 w-3.5" />
+            匯出目前詞庫（JSON）
+          </button>
+        </div>
+      )}
 
       {/* YouTube Embedded Player & Study Compliance Disclosure */}
-      <footer className="mt-6 border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400 dark:border-zinc-800 dark:text-zinc-500">
+      <footer
+        className={`${
+          localPlayerMode && onExportBackup ? 'mt-3' : 'mt-6'
+        } border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400 dark:border-zinc-800 dark:text-zinc-500`}
+      >
         <p>
           影片片段透過 YouTube 隱私強化播放器內嵌，僅供個人語言學習筆記使用，請尊重原創作者著作權。
         </p>

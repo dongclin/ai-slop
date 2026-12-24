@@ -135,9 +135,10 @@ describe('HomeView', () => {
     expect(screen.queryByRole('link', { name: /開啟試算表/ })).not.toBeInTheDocument();
   });
 
-  // Verifies Local Player mode keeps the EN/JA workspace switcher and empty-state import CTA visible without login.
-  it('shows EN/JA language switcher and import CTA in Local Player mode even when userEmail is null', () => {
+  // Verifies Local Player mode keeps EN/JA switcher, above-the-fold Add CTA, and subtle footer JSON export (no bulky CardBank card).
+  it('shows EN/JA language switcher, header Add button, and footer JSON export without CardBank clutter in Local Player mode', () => {
     const onSelectLanguage = vi.fn();
+    const onExportBackup = vi.fn();
     render(
       <HomeView
         userEmail={null}
@@ -165,7 +166,7 @@ describe('HomeView', () => {
         onToggleDisplayMode={vi.fn()}
         onStartStudy={vi.fn()}
         onOpenVocabBook={vi.fn()}
-        onExportBackup={vi.fn()}
+        onExportBackup={onExportBackup}
         onImportPack={vi.fn()}
         onSignIn={vi.fn()}
         onSignOut={vi.fn()}
@@ -176,5 +177,13 @@ describe('HomeView', () => {
     fireEvent.click(jaBtn);
     expect(onSelectLanguage).toHaveBeenCalledWith('ja');
     expect(screen.queryByRole('button', { name: /使用 Google 帳號登入/ })).not.toBeInTheDocument();
+
+    // Above-the-fold header Add button & no bulky 詞庫管理 card
+    expect(screen.getByRole('button', { name: '新增教材' })).toBeInTheDocument();
+    expect(screen.queryByText('詞庫管理')).not.toBeInTheDocument();
+
+    // Subtle footer JSON export triggers onExportBackup
+    fireEvent.click(screen.getByRole('button', { name: /匯出目前詞庫（JSON）/ }));
+    expect(onExportBackup).toHaveBeenCalledTimes(1);
   });
 });

@@ -76,6 +76,7 @@ export function ImportDrawer({
   const [promptTopic, setPromptTopic] = useState(() =>
     getDefaultTopicForLanguage(defaultLanguage)
   );
+  const [customTopicOpen, setCustomTopicOpen] = useState(false);
 
   const [rawText, setRawText] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
@@ -551,12 +552,12 @@ export function ImportDrawer({
             </div>
           </div>
         ) : (
-          <div className="space-y-3">
-            {/* Zero-Cost External AI Prompt Helper */}
-            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3 space-y-2 dark:border-emerald-900/70 dark:bg-emerald-950/35">
+          <div className="space-y-4">
+            {/* Step 1: Copy External AI Prompt */}
+            <div className="space-y-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/35">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
-                  ✨ 免費零額度玩法：選統一標籤 → 複製 Prompt
+                  ① 複製 AI Prompt（貼給 Gemini / ChatGPT）
                 </span>
                 <div className="flex items-center gap-1 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-emerald-200 dark:bg-zinc-900 dark:ring-emerald-800/70">
                   <button
@@ -584,10 +585,37 @@ export function ImportDrawer({
                 </div>
               </div>
 
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
+                  className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-2 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
+                />
+                <button
+                  type="button"
+                  onClick={() => void handleCopyPrompt()}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700 active:scale-95"
+                >
+                  {copiedPrompt ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      已複製
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      複製 Prompt
+                    </>
+                  )}
+                </button>
+              </div>
+
               {/* Unified Topic Tag Picker */}
               <div>
                 <p className="mb-1 text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-300/90">
-                  統一主題標籤（Prompt 會強制所有卡片只用這個 tag）
+                  主題標籤
                 </p>
                 <div
                   role="group"
@@ -599,7 +627,10 @@ export function ImportDrawer({
                       key={topic}
                       type="button"
                       aria-pressed={promptTopic === topic}
-                      onClick={() => setPromptTopic(topic)}
+                      onClick={() => {
+                        setPromptTopic(topic);
+                        setCustomTopicOpen(false);
+                      }}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                         promptTopic === topic
                           ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
@@ -609,15 +640,29 @@ export function ImportDrawer({
                       {topic}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-expanded={customTopicOpen}
+                    onClick={() => setCustomTopicOpen((v) => !v)}
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                      customTopicOpen
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'border border-dashed border-emerald-300 bg-white/70 text-emerald-900 hover:bg-emerald-100/60 dark:border-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300'
+                    }`}
+                  >
+                    + 自訂
+                  </button>
                 </div>
-                <input
-                  type="text"
-                  aria-label="自訂統一主題標籤"
-                  value={promptTopic}
-                  onChange={(e) => setPromptTopic(e.target.value)}
-                  placeholder="或輸入自訂標籤（例：AI Engineering）"
-                  className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
-                />
+                {customTopicOpen && (
+                  <input
+                    type="text"
+                    aria-label="自訂統一主題標籤"
+                    value={promptTopic}
+                    onChange={(e) => setPromptTopic(e.target.value)}
+                    placeholder="輸入自訂標籤（例：AI Engineering）"
+                    className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
+                  />
+                )}
               </div>
 
               {/* Prompt Card Count Picker (AI Auto vs Explicit Count) */}
@@ -655,51 +700,34 @@ export function ImportDrawer({
                   ))}
                 </div>
               </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={youtubeUrl}
-                  onChange={(e) => setYoutubeUrl(e.target.value)}
-                  placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
-                  className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
-                />
-                <button
-                  type="button"
-                  onClick={() => void handleCopyPrompt()}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-emerald-700 active:scale-95"
-                >
-                  {copiedPrompt ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      已複製
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      複製 Prompt
-                    </>
-                  )}
-                </button>
-              </div>
             </div>
 
-            <textarea
-              value={rawText}
-              onChange={(e) => setRawText(e.target.value)}
-              rows={7}
-              placeholder='貼上 JSON 陣列或 { "cards": [...] }...'
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
-            />
+            {/* Step 2: Paste JSON & Import */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="json-import-textarea"
+                  className="text-xs font-bold text-zinc-800 dark:text-zinc-200"
+                >
+                  ② 貼上 AI 回傳的 JSON
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setRawText(SAMPLE_JSON)}
+                  className="text-[11px] font-semibold text-[#2B4C7E] hover:underline dark:text-sky-400"
+                >
+                  填入範例格式
+                </button>
+              </div>
 
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setRawText(SAMPLE_JSON)}
-                className="text-xs font-semibold text-[#2B4C7E] hover:underline dark:text-sky-400"
-              >
-                填入範例格式
-              </button>
+              <textarea
+                id="json-import-textarea"
+                value={rawText}
+                onChange={(e) => setRawText(e.target.value)}
+                rows={6}
+                placeholder='貼上 JSON 陣列或 { "cards": [...] }...'
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
+              />
             </div>
 
             {localError && (

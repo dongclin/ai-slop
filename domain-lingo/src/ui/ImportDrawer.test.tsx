@@ -177,6 +177,11 @@ describe('ImportDrawer', () => {
       expect(copied).not.toContain('萃取出 20 張');
     });
 
+    // Custom topic input is collapsed by default behind "+ 自訂" (Less is More)
+    expect(screen.queryByLabelText('自訂統一主題標籤')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '+ 自訂' }));
+    expect(screen.getByLabelText('自訂統一主題標籤')).toBeInTheDocument();
+
     // Selecting an explicit count updates the generated prompt
     fireEvent.click(screen.getByRole('button', { name: '10 張' }));
     fireEvent.click(screen.getByRole('button', { name: /複製 Prompt|已複製/ }));
