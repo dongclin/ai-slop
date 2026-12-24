@@ -293,7 +293,7 @@ export function HomeView({
       )}
 
       {/* 2-Way Language Workspace Switcher */}
-      {userEmail && !accessDenied && onSelectLanguage && (
+      {(userEmail || localPlayerMode) && !accessDenied && onSelectLanguage && (
         <section className="mb-4">
           <div
             role="group"
@@ -326,7 +326,7 @@ export function HomeView({
 
       {/* Hero Study Card / Empty State */}
       <HomeHeroCard
-        userEmail={userEmail}
+        userEmail={localPlayerMode ? 'local-player' : userEmail}
         isHydrating={isHydrating}
         accessDenied={accessDenied}
         hasAnyCards={hasAnyCards}

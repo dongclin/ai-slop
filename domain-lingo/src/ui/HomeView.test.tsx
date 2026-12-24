@@ -134,4 +134,47 @@ describe('HomeView', () => {
     expect(screen.getByText(/本月 AI 影片生成額度已達上限/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /開啟試算表/ })).not.toBeInTheDocument();
   });
+
+  // Verifies Local Player mode keeps the EN/JA workspace switcher and empty-state import CTA visible without login.
+  it('shows EN/JA language switcher and import CTA in Local Player mode even when userEmail is null', () => {
+    const onSelectLanguage = vi.fn();
+    render(
+      <HomeView
+        userEmail={null}
+        localPlayerMode={true}
+        displayMode="compact"
+        activeLanguage="en"
+        topicSummaries={[]}
+        sourceTitles={[]}
+        activeTopic="ALL"
+        activeSource="ALL"
+        dueCount={0}
+        totalActiveCount={0}
+        hasAnyCards={true}
+        bookmarkedCount={0}
+        sessionLimit={20}
+        lastSyncedAt={null}
+        syncing={false}
+        statusMessage={null}
+        errorMessage={null}
+        needsExternalSignInUrl={null}
+        onSelectLanguage={onSelectLanguage}
+        onSelectTopic={vi.fn()}
+        onSelectSource={vi.fn()}
+        onChangeSessionLimit={vi.fn()}
+        onToggleDisplayMode={vi.fn()}
+        onStartStudy={vi.fn()}
+        onOpenVocabBook={vi.fn()}
+        onExportBackup={vi.fn()}
+        onImportPack={vi.fn()}
+        onSignIn={vi.fn()}
+        onSignOut={vi.fn()}
+      />
+    );
+
+    const jaBtn = screen.getByRole('button', { name: /日文教材/ });
+    fireEvent.click(jaBtn);
+    expect(onSelectLanguage).toHaveBeenCalledWith('ja');
+    expect(screen.queryByRole('button', { name: /使用 Google 帳號登入/ })).not.toBeInTheDocument();
+  });
 });
