@@ -46,27 +46,29 @@ Domain Lingo supports two runtime modes from the same React PWA codebase, with *
 ```mermaid
 flowchart LR
     subgraph BYOAI["1. Content Creation (BYO-AI)"]
-      AI["Gemini / ChatGPT / AI Studio\n(or /domain-lingo-deck Skill)"]
+      AI["Gemini / ChatGPT / AI Studio"]
+      Skill["/domain-lingo-deck Skill"]
     end
 
     subgraph Client["2. PWA Client (React 19 + Vite)"]
       UI["Home / Study / Vocab"] --> Hooks["useStudyApp + Leitner SRS"]
       UI -. "youtube-nocookie (±3s)" .-> YT["YouTube Embed"]
-      Hooks -->|"Zero-GCP Mode\n(GitHub Pages / Offline HTML)"| Mem[("In-Memory Tab State\n(+ JSON Backup)")]
+      Hooks -->|"Zero-GCP Mode"| Mem[("In-Memory Tab State + JSON Backup")]
     end
 
-    subgraph BFF["3. Optional Self-Host · Cloud Run Express BFF"]
-      MW["Security · Rate Limit · Auth"] --> Routes["study · source"]
+    subgraph BFF["3. Optional Self-Host (Cloud Run BFF)"]
+      MW["Security · Rate Limit · Auth"] --> Routes["study · source Routes"]
       Routes --> Services["config · validators"]
     end
 
     subgraph Cloud["Google Cloud (Self-Host)"]
       FBAuth["Firebase Auth"]
-      FS[("Firestore\n(Deny-All Client Rules)")]
+      FS[("Firestore (Deny-All Client Rules)")]
     end
 
     AI -->|"Copy Prompt → Paste JSON"| UI
-    Hooks -->|"Self-Host Mode\n(Bearer ID Token)"| MW
+    Skill -->|"JSON Pack / Offline HTML"| UI
+    Hooks -->|"Self-Host (Bearer ID Token)"| MW
     MW -. "verifyIdToken" .-> FBAuth
     Routes -->|"Admin SDK (ownerId)"| FS
 ```
@@ -84,6 +86,48 @@ domain-lingo/
 ├── AGENTS.md          # Engineering playbook, invariants, TDD & deploy SOP
 └── LICENSE            # MIT
 ```
+
+## Development & Release Workflow
+
+Every change progresses through isolated zero-GCP local verification before touching GitHub Pages or production Cloud Run traffic:
+
+```mermaid
+flowchart LR
+    subgraph Local["1. Local Dev (Zero-GCP)"]
+      SB["Small Sandbox (build:sandbox)"]
+      STG["Local Staging (dev:local)"]
+    end
+
+    Gate["2. Pre-Push Gate (bun run prepush)"]
+
+    subgraph Git["3. Push to main (GitHub Actions)"]
+      CI["CI Verification (domain-lingo-ci.yml)"]
+      Pages["GitHub Pages Auto-Deploy (Local Player)"]
+    end
+
+    subgraph Release["4. Cloud Run Two-Stage Release"]
+      Prev["Stage 1: Preview Tag (0% Traffic)"]
+      Verify["Mobile & Desktop Verification"]
+      Prod["Stage 2: Production Release (100% Traffic)"]
+    end
+
+    SB --> Gate
+    STG --> Gate
+    Gate -->|"Pass"| CI
+    Gate -->|"Pass"| Pages
+    CI -->|"Green"| Prev
+    Prev --> Verify
+    Verify -->|"Sign-off"| Prod
+```
+
+| Stage | Command / Trigger | Purpose | Needs GCP? |
+|---|---|---|---|
+| **Small Sandbox** | `bun run build:sandbox` | Single-file offline HTML UI / deck preview | No |
+| **Local Staging** | `bun run dev:local` | Full-stack React + Express BFF + `InMemoryFirestore` (`Owner` / `Friend` / `Stranger 403`) | No |
+| **Pre-Push Gate** | `bun run prepush` | Vitest (unit / E2E / red-team / DAG guards), `tsc`, `eslint firestore.rules`, `vite build`, `verify:dist` | No |
+| **GitHub Pages** | Auto on push to `main` | Public Zero-GCP Local Player (`dongclin.github.io/ai-slop/domain-lingo/`) | No |
+| **Cloud Run Preview** | `gcloud alpha run deploy ... --no-traffic --tag=preview` | 0% traffic mobile & desktop verification with real Firebase Auth + Firestore | Yes |
+| **Production Release** | `gcloud run services update-traffic ... --to-revisions=<rev>=100` | Promote verified revision to 100% traffic + verify `/` (`200`) and `/api/me` (`401`) | Yes |
 
 ## Self-Host Deployment (Two-Stage Cloud Run)
 
