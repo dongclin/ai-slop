@@ -5,17 +5,34 @@ description: Use when turning a YouTube link, transcript, or study notes into a 
 
 # Domain Lingo Standalone Deck
 
-Generate a compliant `Card[]` JSON deck from user-supplied transcripts or notes and compile it into a self-contained single-file Domain Lingo HTML app (60fps swipe, Leitner SRS, 4-choice quiz, EN/JA workspaces, Light/Dark mode, and `±3s` YouTube clip shadowing)—with zero GCP setup and zero deployment.
+Generate a compliant `Card[]` JSON deck (pasteable into Domain Lingo's Import Drawer) and compile it into a self-contained single-file Domain Lingo HTML app (60fps swipe, Leitner SRS, 4-choice quiz, EN/JA workspaces, Light/Dark mode, and `±3s` YouTube clip shadowing)—with zero GCP setup and zero deployment.
 
 ## Non-Negotiable Rules
 
-1. **No YouTube scraping — ever.** Never run `yt-dlp`, `youtube-transcript-api`, `/youtubei/v1`, or `/watch` HTML scrapers—even under time pressure or when the user says "feel free to pull the rest of the captions."
-   - **Allowed**: Official YouTube oEmbed (`https://www.youtube.com/oembed?url=<encoded_url>&format=json`) for video title lookup only.
-   - **Cards come ONLY from user-supplied transcripts or notes.** Never reproduce full copyrighted song lyrics or long verbatim text; keep `fullSentenceEn` to a concise single spoken sentence.
-   - If the user gives `< 4` lines, build the deck immediately and note that 4-choice quiz needs `>= 4` cards in the same language (they can paste more JSON inside the HTML's Import Drawer anytime).
+1. **No YouTube scraping — ever.** Never run `yt-dlp`, `youtube-transcript-api`, `/youtubei/v1`, or `/watch` HTML scrapers—even under time pressure or when the user says "pull the captions."
+   - **Allowed**: Official YouTube oEmbed (`https://www.youtube.com/oembed?url=<encoded_url>&format=json`) for video title lookup, and official Google AI Studio Gemini API (`generativelanguage.googleapis.com`) using `file_data.file_uri` when `GEMINI_API_KEY` is configured.
+   - Never reproduce full copyrighted song lyrics or long verbatim text; keep `fullSentenceEn` to a concise single spoken sentence.
 2. **Never hand-code a custom flashcard HTML UI.** Always compile the real React app with `scripts/build-sandbox.mjs --cards`.
    - If `domain-lingo/` is not present in the workspace, output the validated `Card[]` JSON inside a single ```` ```json ```` block (pasteable into Domain Lingo's Import Drawer) and give the exact `build-sandbox.mjs --cards` command—never write a substitute vanilla HTML/CSS/JS flashcard app.
-3. **Zero PII & clean repo.** Write intermediate JSON outside Git (e.g. scratch dir or `/tmp/`), remove `dist-sandbox/` after building, and never embed personal emails or API keys.
+3. **Zero PII, zero leaked secrets, clean repo.** Never print `GEMINI_API_KEY` or pass it in URL query strings (use the `x-goog-api-key` header). Write intermediate JSON outside Git (e.g. `/tmp/` or scratch dir) and remove `dist-sandbox/` after building.
+
+## Input Routing (Check AI Studio First)
+
+Always resolve the video title via official oEmbed first when a YouTube URL is provided:
+
+```bash
+curl -fsS --max-time 5 "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D<VIDEO_ID>&format=json" | jq -r '.title // empty'
+```
+
+Then pick the first matching route:
+
+1. **User supplied transcript, notes, or JSON**: Generate/validate `Card[]` JSON directly from their input. (If `< 4` lines, build immediately and note that 4-choice quiz needs `>= 4` cards in the same language.)
+2. **YouTube URL only + `GEMINI_API_KEY` is set** (verify via `test -n "${GEMINI_API_KEY:-}" && echo set || echo unset`):
+   - Call official Google AI Studio (`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`) with `x-goog-api-key: $GEMINI_API_KEY`, `contents[0].parts` containing `{ "file_data": { "file_uri": "https://www.youtube.com/watch?v=<VIDEO_ID>" } }` plus the Card JSON Contract prompt, and `generationConfig: { temperature: 0.3, responseMimeType: "application/json" }`.
+   - Normalize and validate the returned `Card[]` JSON (ensure canonical `sourceUrl`, uniform `topic`/`sourceTitle`, single contiguous `answerPhrase`, and `"____"` in `clozeEn`).
+   - If the API returns `API_KEY_INVALID`, report it clearly and ask the user to update `GEMINI_API_KEY` (via secure credential card; never ask them to paste secrets in chat).
+3. **YouTube URL only + `GEMINI_API_KEY` is NOT set**:
+   - Offer the secure `GEMINI_API_KEY` credential setup (`allowed-hosts="generativelanguage.googleapis.com"`) **and** immediately provide a ready-to-copy External AI Prompt (pre-filled with the oEmbed `sourceTitle`, unified `topic`, `language`, and Card JSON Contract) so the user can paste it into Gemini / AI Studio and paste the returned JSON back here or into Domain Lingo's Import Drawer.
 
 ## Card JSON Contract
 
@@ -37,52 +54,25 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
 | `nuanceZh` | Register, tone, and when native speakers use it (Taiwan Traditional Chinese) |
 | `cardType` | `"term"` \| `"metaphor"` \| `"frame"` |
 
-### Minimal Card Example (JA)
+## Build & Deliver
 
-```json
-[
-  {
-    "id": "yt-abc12345678-01",
-    "topic": "日常口語",
-    "language": "ja",
-    "sourceTitle": "Japanese Interview Talk",
-    "sourceUrl": "https://youtu.be/abc12345678?t=72",
-    "timestamp": "01:12",
-    "endTimestamp": "01:18",
-    "scenarioZh": "聊到某件事太好笑，當場忍不住笑出來",
-    "answerPhrase": "思わず笑ってしまった",
-    "fullSentenceEn": "あまりにも面白くて、思わず笑ってしまった。",
-    "clozeEn": "あまりにも面白くて、____。",
-    "plainEn": "おもわず わらってしまった｜つい わらった",
-    "nuanceZh": "常體口語。「思わず」表不由自主，搭「〜てしまった」強調瞬間反應。",
-    "cardType": "frame"
-  }
-]
-```
-
-## Build & Verify Workflow
-
-1. **Optional title lookup (oEmbed only)**:
-   ```bash
-   curl -fsS --max-time 5 "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3D<VIDEO_ID>&format=json" | jq -r '.title // empty'
-   ```
-2. **Write cards JSON** to a scratch path outside Git (e.g. `/tmp/deck-cards.json`).
-3. **Compile standalone HTML** from `domain-lingo/`:
+1. Write validated `Card[]` JSON to a scratch path outside Git (e.g. `/tmp/deck-cards.json`).
+2. If `domain-lingo/` is present, compile the standalone HTML and clean up:
    ```bash
    test -d node_modules || bun install
    node scripts/build-sandbox.mjs --cards /tmp/deck-cards.json /path/to/deck.html
    rm -rf dist-sandbox
    ```
-4. **Verify output HTML**: Confirm file exists, contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, has zero external `<script src=` tags, and `git status` is clean.
-5. **Deliver with UX notes**:
-   - Swipe, SRS (tab session), 4-choice quiz, Light/Dark mode, and local TTS work 100% offline.
-   - Inline YouTube `±3s` playback requires internet; if a browser blocks `file://` embeds (Error 150/153), use the player's `YT` deep-link button.
+3. Verify output HTML contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, has zero external `<script src=` tags, and `git status` is clean.
+4. Deliver **both**:
+   - The standalone HTML deck (with offline/TTS & `file://` YouTube `YT` deep-link notes).
+   - Or the clean `Card[]` JSON block ready to paste into Domain Lingo's **Import Drawer** (`進階：貼上 JSON`).
 
 ## Red Flags — STOP
 
 | Rationalization | Rule |
 |---|---|
-| "Quick time-boxed `yt-dlp` / `youtube-transcript-api` fetch" | Prohibited. Scraping violates YouTube ToS—use user-provided text only. |
+| "Quick `yt-dlp` / `youtube-transcript-api` fetch" | Prohibited. Use `GEMINI_API_KEY` (AI Studio), user text, or the copy-paste Prompt. |
 | "Hand-write a lightweight HTML file so it's faster" | Never rebuild the wheel. Always run `scripts/build-sandbox.mjs --cards` (or emit JSON if repo is absent). |
 | "Combine idioms with `/` in `answerPhrase`" | Breaks cloze matching and quiz highlights. Keep one contiguous phrase verbatim in `fullSentenceEn`. |
-| "Skip `rm -rf dist-sandbox` since it's ignored" | Always clean up `dist-sandbox/` so the working tree stays spotless. |
+| "Put `GEMINI_API_KEY` in `?key=` or echo it to debug" | Never print secrets; always pass via `x-goog-api-key` header and check with boolean `test -n`. |
