@@ -27,12 +27,12 @@ curl -fsS --max-time 5 "https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.you
 Then pick the first matching route:
 
 1. **User supplied transcript, notes, or JSON**: Generate/validate `Card[]` JSON directly from their input. (If `< 4` lines, build immediately and note that 4-choice quiz needs `>= 4` cards in the same language.)
-2. **YouTube URL only + `GEMINI_API_KEY` is set** (verify via `test -n "${GEMINI_API_KEY:-}" && echo set || echo unset`):
-   - Call official Google AI Studio (`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`) with `x-goog-api-key: $GEMINI_API_KEY`, `contents[0].parts` containing `{ "file_data": { "file_uri": "https://www.youtube.com/watch?v=<VIDEO_ID>" } }` plus the Card JSON Contract prompt, and `generationConfig: { temperature: 0.3, responseMimeType: "application/json" }`.
+2. **YouTube URL only + AI Studio key is set** (verify via `test -n "${GEMINI_API_KEY_DIRECT:-}${GEMINI_API_KEY:-}" && echo set || echo unset`):
+   - Call official Google AI Studio (`https://generativelanguage.googleapis.com/v1beta/models/<model>:generateContent`) trying `gemini-3.5-flash` first (fallback to `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite` on HTTP `503`/`404`). Pass `x-goog-api-key: ${GEMINI_API_KEY_DIRECT:-$GEMINI_API_KEY}`, `contents[0].parts` containing `{ "file_data": { "file_uri": "https://www.youtube.com/watch?v=<VIDEO_ID>" } }` plus the Card JSON Contract prompt, and `generationConfig: { temperature: 0.3, responseMimeType: "application/json" }`.
    - Normalize and validate the returned `Card[]` JSON (ensure canonical `sourceUrl`, uniform `topic`/`sourceTitle`, single contiguous `answerPhrase`, and `"____"` in `clozeEn`).
-   - If the API returns `API_KEY_INVALID`, report it clearly and ask the user to update `GEMINI_API_KEY` (via secure credential card; never ask them to paste secrets in chat).
-3. **YouTube URL only + `GEMINI_API_KEY` is NOT set**:
-   - Offer the secure `GEMINI_API_KEY` credential setup (`allowed-hosts="generativelanguage.googleapis.com"`) **and** immediately provide a ready-to-copy External AI Prompt (pre-filled with the oEmbed `sourceTitle`, unified `topic`, `language`, and Card JSON Contract) so the user can paste it into Gemini / AI Studio and paste the returned JSON back here or into Domain Lingo's Import Drawer.
+   - If the API returns `API_KEY_INVALID`, report it clearly and ask the user to save their AI Studio `AQ.` key via a `raw_secret` credential card (`env-var="GEMINI_API_KEY_DIRECT"`; never ask them to paste secrets in chat).
+3. **YouTube URL only + no AI Studio key is set**:
+   - Offer the secure `raw_secret` credential card (`env-var="GEMINI_API_KEY_DIRECT"`) **and** immediately provide a ready-to-copy External AI Prompt (pre-filled with the oEmbed `sourceTitle`, unified `topic`, `language`, and Card JSON Contract) so the user can paste it into Gemini / AI Studio and paste the returned JSON back here or into Domain Lingo's Import Drawer.
 
 ## Card JSON Contract
 
