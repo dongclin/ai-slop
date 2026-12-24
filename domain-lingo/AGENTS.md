@@ -63,7 +63,6 @@ Runs `test` → `typecheck` → `lint:rules` → `build` → `node --check` (`se
 
 ## 5. Versioning & Two-Stage Cloud Run Deploy
 
-- **Cloud commands (`/bro` rule)**: Briefly explain what each `gcloud` command does and its impact in friendly Traditional Chinese before running it.
 - **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the header; `preview---*` hostnames show a `preview` badge and unregister stale Service Workers.
 - **Never deploy directly to 100% production traffic without user verification**:
   1. Prune devDependencies before upload:
