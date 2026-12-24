@@ -64,15 +64,20 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
    rm -rf dist-sandbox
    ```
 3. Verify output HTML contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, has zero external `<script src=` tags, and `git status` is clean.
-4. Deliver **both**:
-   - The standalone HTML deck (with offline/TTS & `file://` YouTube `YT` deep-link notes).
-   - Or the clean `Card[]` JSON block ready to paste into Domain Lingo's **Import Drawer** (`進階：貼上 JSON`).
+4. **Serve over `http://localhost` for full YouTube `±3s` clip playback** (required because `file://` and opaque sandbox iframes have `origin = null`, which YouTube blocks with Error 150/153):
+   - **On the user's local machine**: start a lightweight static server and give the user the `http://localhost:8765/<deck>.html` URL:
+     ```bash
+     python3 -m http.server 8765 --directory /path/to/output_dir
+     ```
+   - **In a remote cloud VM** (where the user's browser cannot reach VM `localhost`): deliver the standalone `.html` Artifact (swipe, quiz, Light/Dark mode, TTS, and `YT ↗` deep-links work immediately) **and** include the 1-line `python3 -m http.server 8765` command for running it locally with full inline `±3s` YouTube clip playback.
+   - Always also provide the validated `Card[]` JSON path/block so the user can paste it into Domain Lingo's **Import Drawer** (`進階：貼上 JSON`).
 
 ## Red Flags — STOP
 
 | Rationalization | Rule |
 |---|---|
-| "Quick `yt-dlp` / `youtube-transcript-api` fetch" | Prohibited. Use `GEMINI_API_KEY` (AI Studio), user text, or the copy-paste Prompt. |
+| "Quick `yt-dlp` / `youtube-transcript-api` fetch" | Prohibited. Use `GEMINI_API_KEY_DIRECT` (AI Studio), user text, or the copy-paste Prompt. |
 | "Hand-write a lightweight HTML file so it's faster" | Never rebuild the wheel. Always run `scripts/build-sandbox.mjs --cards` (or emit JSON if repo is absent). |
+| "Just double-click the `.html` file (`file://`) to play YouTube clips" | `file://` and opaque iframes have `origin = null` and trigger YouTube Error 150/153. Serve via `http://localhost` locally (or use `YT ↗` deep-link). |
 | "Combine idioms with `/` in `answerPhrase`" | Breaks cloze matching and quiz highlights. Keep one contiguous phrase verbatim in `fullSentenceEn`. |
 | "Put `GEMINI_API_KEY` in `?key=` or echo it to debug" | Never print secrets; always pass via `x-goog-api-key` header and check with boolean `test -n`. |
