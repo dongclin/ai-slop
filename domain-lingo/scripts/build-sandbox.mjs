@@ -7,11 +7,14 @@ const tmpOutDir = path.join(rootDir, 'dist-sandbox');
 
 let cardsFile = '';
 let outputArg = '';
+let playerMode = false;
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i += 1) {
   const arg = args[i];
   if (arg === '--') continue;
-  if (arg === '--cards') {
+  if (arg === '--player') {
+    playerMode = true;
+  } else if (arg === '--cards') {
     cardsFile = args[i + 1] ?? '';
     if (!cardsFile) {
       throw new Error('Missing file path after --cards');
@@ -62,9 +65,18 @@ execFileSync('npx', ['vite', 'build', '--outDir', 'dist-sandbox'], {
 const indexPath = path.join(tmpOutDir, 'index.html');
 let html = fs.readFileSync(indexPath, 'utf8');
 
-// Remove external manifest/icons/gsi script not needed in offline single-file sandbox
+// Remove external manifest/icons/gsi script not needed in offline single-file sandbox/player
 html = html.replace(/<script[^>]*accounts\.google\.com\/gsi\/client[^>]*><\/script>\s*/g, '');
 html = html.replace(/<link[^>]*rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*/g, '');
+
+// Inject static security meta headers for GitHub Pages / standalone Local Player mode
+if (playerMode) {
+  const securityMeta = [
+    '<meta name="referrer" content="strict-origin-when-cross-origin" />',
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com; connect-src 'none'; base-uri 'none';" />`,
+  ].join('\n    ');
+  html = html.replace('</head>', () => `    ${securityMeta}\n  </head>`);
+}
 
 // Inline stylesheet(s) in <head>
 html = html.replace(
@@ -93,17 +105,26 @@ if (inlineScripts.length === 0) {
   throw new Error('Failed to locate built JS bundle in dist-sandbox/index.html');
 }
 
+const modeLine = playerMode
+  ? 'window.__DOMAIN_LINGO_LOCAL_PLAYER__ = true;'
+  : 'window.__DOMAIN_LINGO_SANDBOX__ = true;';
+
 const initialCardsLine = injectedCardsJson
   ? `\n      window.__DOMAIN_LINGO_INITIAL_CARDS__ = ${injectedCardsJson};`
   : '';
 
 const bootBlock = `
     <script>
-      window.__DOMAIN_LINGO_SANDBOX__ = true;${initialCardsLine}
+      ${modeLine}${initialCardsLine}
       window.addEventListener('error', function (e) {
         var el = document.getElementById('root');
-        if (el && !el.innerHTML.trim()) {
-          el.innerHTML = '<div style="padding:24px;font-family:sans-serif;color:#b91c1c;">Sandbox Error: ' + (e.message || e.error) + '</div>';
+        if (el && !el.childNodes.length) {
+          var box = document.createElement('div');
+          box.style.padding = '24px';
+          box.style.fontFamily = 'sans-serif';
+          box.style.color = '#b91c1c';
+          box.textContent = 'App Error: ' + String(e.message || e.error || 'Unknown error');
+          el.appendChild(box);
         }
       });
     </script>
@@ -118,4 +139,6 @@ fs.mkdirSync(path.dirname(targetFile), { recursive: true });
 fs.writeFileSync(targetFile, html, 'utf8');
 
 const kb = (Buffer.byteLength(html, 'utf8') / 1024).toFixed(1);
-console.log(`Built standalone Domain Lingo Sandbox HTML: ${targetFile} (${kb} KB)`);
+console.log(
+  `Built standalone Domain Lingo ${playerMode ? 'Local Player' : 'Sandbox'} HTML: ${targetFile} (${kb} KB)`
+);

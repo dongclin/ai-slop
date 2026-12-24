@@ -1,6 +1,6 @@
 {
   "name": "domain-lingo-pwa",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "dev:local": "node scripts/dev-local.mjs",
     "build": "vite build",
     "build:sandbox": "node scripts/build-sandbox.mjs",
+    "build:pages": "node scripts/build-sandbox.mjs --player dist-pages/domain-lingo/index.html",
     "start": "node server.js",
     "test": "vitest run",
     "test:e2e": "vitest run server/staging.e2e.test.ts",

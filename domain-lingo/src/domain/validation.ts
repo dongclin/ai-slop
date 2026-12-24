@@ -16,6 +16,30 @@ export function sanitizeExternalUrl(raw: string): string {
   }
 }
 
+const ALLOWED_YOUTUBE_HOSTS = new Set([
+  'youtube.com',
+  'www.youtube.com',
+  'm.youtube.com',
+  'youtu.be',
+]);
+
+export function sanitizeYouTubeUrl(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (
+      parsed.protocol === 'https:' &&
+      ALLOWED_YOUTUBE_HOSTS.has(parsed.hostname.toLowerCase())
+    ) {
+      return parsed.toString();
+    }
+    return '';
+  } catch {
+    return '';
+  }
+}
+
 export function normalizeCardType(raw: string): CardType {
   const lower = raw.trim().toLowerCase();
   if (lower === 'term' || lower === 'metaphor' || lower === 'frame') {

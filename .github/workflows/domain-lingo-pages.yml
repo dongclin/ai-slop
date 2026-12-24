@@ -1,0 +1,67 @@
+name: Domain Lingo GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'domain-lingo/**'
+      - '.github/workflows/domain-lingo-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        working-directory: domain-lingo
+        run: bun install --frozen-lockfile
+
+      - name: Run full Pre-Push verification gate
+        working-directory: domain-lingo
+        run: bun run prepush
+
+      - name: Build zero-GCP static Local Player for GitHub Pages
+        working-directory: domain-lingo
+        run: |
+          bun run build:pages
+          rm -rf dist-sandbox
+          cat <<'EOF' > dist-pages/index.html
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="UTF-8" />
+              <meta http-equiv="refresh" content="0; url=./domain-lingo/" />
+              <title>Domain Lingo</title>
+            </head>
+            <body>
+              <a href="./domain-lingo/">Open Domain Lingo Local Player</a>
+            </body>
+          </html>
+          EOF
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: domain-lingo/dist-pages
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

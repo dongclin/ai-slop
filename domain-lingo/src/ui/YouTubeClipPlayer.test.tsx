@@ -115,4 +115,30 @@ describe('YouTubeClipPlayer ±3s context window', () => {
       'https://www.youtube-nocookie.com'
     );
   });
+
+  // Verifies opaque sandbox / file:// origins fall back directly to an external YouTube deep-link to avoid Error 153.
+  it('renders a direct YouTube deep-link instead of an embedded iframe when origin is opaque null', () => {
+    const origLocation = window.location;
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: { ...origLocation, origin: 'null' },
+    });
+    try {
+      render(
+        <YouTubeClipControl
+          sourceUrl="https://youtu.be/O_zcc6Xl12g?t=22"
+          timestamp="00:22"
+          endTimestamp="00:26"
+        />
+      );
+      const link = screen.getByRole('link', { name: /原片 00:22/ });
+      expect(link).toHaveAttribute('href', 'https://youtu.be/O_zcc6Xl12g?t=22');
+      expect(screen.queryByTestId('inline-youtube-player')).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(window, 'location', {
+        configurable: true,
+        value: origLocation,
+      });
+    }
+  });
 });

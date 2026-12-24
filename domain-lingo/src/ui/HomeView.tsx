@@ -30,6 +30,7 @@ const ImportDrawer = lazy(() =>
 
 export function HomeView({
   userEmail,
+  localPlayerMode = false,
   isHydrating = false,
   accessDenied = false,
   quota = null,
@@ -67,6 +68,7 @@ export function HomeView({
   onStartStudy,
   onOpenVocabBook,
   onSyncSheets,
+  onExportBackup,
   onImportPack,
   onIngestYouTube,
   onArchiveSource,
@@ -76,6 +78,7 @@ export function HomeView({
   onSignOut,
 }: {
   userEmail: string | null;
+  localPlayerMode?: boolean;
   isHydrating?: boolean;
   accessDenied?: boolean;
   quota?: IngestQuotaStatus | null;
@@ -112,7 +115,8 @@ export function HomeView({
   onToggleDisplayMode: (mode: DisplayMode) => void;
   onStartStudy: (dueOnly: boolean, mode: StudyMode) => void;
   onOpenVocabBook: () => void;
-  onSyncSheets: () => void;
+  onSyncSheets?: () => void;
+  onExportBackup?: () => void;
   onImportPack: (raw: string) => Promise<{ count: number; warnings: string[] }>;
   onIngestYouTube?: (req: YouTubeIngestRequest) => Promise<YouTubeIngestResponse>;
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
@@ -133,8 +137,13 @@ export function HomeView({
               Domain Lingo
             </h1>
             <span className="shrink-0 rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">
-              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.4.0'}
+              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.5.0'}
             </span>
+            {localPlayerMode && (
+              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
+                local
+              </span>
+            )}
             {typeof window !== 'undefined' &&
               window.location.hostname.startsWith('preview---') && (
                 <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300/80 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40">
@@ -177,19 +186,20 @@ export function HomeView({
             )}
           </button>
 
-          {userEmail ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              title={`已登入 ${userEmail}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-            >
-              <span className="max-w-[72px] truncate">{userEmail.split('@')[0]}</span>
-              <LogOut className="h-3.5 w-3.5 shrink-0" />
-            </button>
-          ) : (
-            <GoogleAuthorizeButton onClick={onSignIn} label="登入" compact={true} />
-          )}
+          {!localPlayerMode &&
+            (userEmail ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                title={`已登入 ${userEmail}`}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              >
+                <span className="max-w-[72px] truncate">{userEmail.split('@')[0]}</span>
+                <LogOut className="h-3.5 w-3.5 shrink-0" />
+              </button>
+            ) : (
+              <GoogleAuthorizeButton onClick={onSignIn} label="登入" compact={true} />
+            ))}
         </div>
       </header>
 
@@ -416,6 +426,7 @@ export function HomeView({
         quota={quota}
         onSaveSpreadsheetId={onSaveSpreadsheetId}
         onSyncSheets={onSyncSheets}
+        onExportBackup={onExportBackup}
         onOpenImport={() => setImportOpen(true)}
       />
 

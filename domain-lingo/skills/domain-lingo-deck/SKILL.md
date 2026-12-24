@@ -64,13 +64,14 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
    rm -rf dist-sandbox
    ```
 3. Verify output HTML contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, has zero external `<script src=` tags, and `git status` is clean.
-4. **Serve over `http://localhost` for full YouTube `±3s` clip playback** (required because `file://` and opaque sandbox iframes have `origin = null`, which YouTube blocks with Error 150/153):
-   - **On the user's local machine**: start a lightweight static server and give the user the `http://localhost:8765/<deck>.html` URL:
+4. **Deliver for Mobile & Desktop (with full YouTube `±3s` clip playback)**:
+   - **Mobile users / zero-terminal path**: Give the user the validated `Card[]` JSON block to paste into the public zero-GCP Local Player (`https://dongclin.github.io/ai-slop/domain-lingo/`, stores data strictly in browser `localStorage`, supports full `±3s` YouTube clip shadowing).
+   - **Desktop local machine**: Serve the compiled HTML via `http://localhost` so YouTube embeds have a valid HTTP origin (not `origin = null` / Error 150/153):
      ```bash
      python3 -m http.server 8765 --directory /path/to/output_dir
      ```
-   - **In a remote cloud VM** (where the user's browser cannot reach VM `localhost`): deliver the standalone `.html` Artifact (swipe, quiz, Light/Dark mode, TTS, and `YT ↗` deep-links work immediately) **and** include the 1-line `python3 -m http.server 8765` command for running it locally with full inline `±3s` YouTube clip playback.
-   - Always also provide the validated `Card[]` JSON path/block so the user can paste it into Domain Lingo's **Import Drawer** (`進階：貼上 JSON`).
+   - **Remote cloud VM**: Deliver the standalone `.html` Artifact (swipe, quiz, Light/Dark mode, TTS, and direct `原片` YouTube links work immediately) plus the JSON block for the public Local Player or local `http.server` command.
+   - *(Privacy note: Google AI Studio Free Tier inputs may be used by Google to improve products; advise Paid Tier or manual text for private notes.)*
 
 ## Red Flags — STOP
 

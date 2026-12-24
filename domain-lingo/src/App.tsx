@@ -9,7 +9,7 @@ import {
 } from './services/localDevAuth';
 import { usePwaUpdate } from './services/pwaUpdate';
 import { useTheme } from './services/theme';
-import { isSandboxMode } from './storage/sandboxRepo';
+import { isLocalPlayerMode, isSandboxMode } from './storage/sandboxRepo';
 import { HomeView } from './ui/HomeView';
 import { StudyView } from './ui/StudyView';
 
@@ -41,7 +41,7 @@ function SandboxBanner() {
       </div>
     );
   }
-  if (!isSandboxMode()) return null;
+  if (!isSandboxMode() || isLocalPlayerMode()) return null;
   return (
     <div className="sticky top-0 z-50 w-full bg-amber-500 px-3 py-1.5 text-center text-[11px] font-bold text-zinc-950 shadow-xs">
       🧪 Domain Lingo 完整 App 沙盒預覽（模擬資料・未連線正式資料庫）
@@ -53,10 +53,23 @@ export function App() {
   const app = useStudyApp();
   const { updateAvailable, applyUpdate } = usePwaUpdate();
   const { theme, toggleTheme } = useTheme();
+  const localPlayer = isLocalPlayerMode();
   const totalActiveCount = app.languageFilteredCards.filter(
     (c) => c.status === 'active'
   ).length;
   const totalAllCardsCount = app.cards.length;
+
+  const handleExportBackup = () => {
+    const blob = new Blob([JSON.stringify(app.cards, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `domain-lingo-cards-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (app.view === 'study') {
     return (
@@ -123,10 +136,11 @@ export function App() {
     <>
       <SandboxBanner />
       <HomeView
-        userEmail={app.user?.email ?? null}
+        userEmail={localPlayer ? null : (app.user?.email ?? null)}
+        localPlayerMode={localPlayer}
         isHydrating={!app.authReady || app.loadingAccount}
         accessDenied={app.accessDenied}
-        quota={app.quota}
+        quota={localPlayer ? null : app.quota}
         theme={theme}
         onToggleTheme={toggleTheme}
         displayMode={app.displayMode}
@@ -142,9 +156,9 @@ export function App() {
         hasAnyCards={totalAllCardsCount > 0}
         bookmarkedCount={app.bookmarkedIds.size}
         sessionLimit={app.sessionLimit}
-        spreadsheetId={app.spreadsheetId}
-        spreadsheetUrl={app.spreadsheetUrl}
-        lastSyncedAt={app.lastSyncedAt}
+        spreadsheetId={localPlayer ? '' : app.spreadsheetId}
+        spreadsheetUrl={localPlayer ? null : app.spreadsheetUrl}
+        lastSyncedAt={localPlayer ? null : app.lastSyncedAt}
         syncing={app.syncing}
         statusMessage={app.statusMessage}
         errorMessage={app.errorMessage}
@@ -160,13 +174,14 @@ export function App() {
         onSelectTopic={app.setActiveTopic}
         onSelectSource={app.setActiveSource}
         onChangeSessionLimit={app.setSessionLimit}
-        onSaveSpreadsheetId={app.handleSaveSpreadsheetId}
+        onSaveSpreadsheetId={localPlayer ? undefined : app.handleSaveSpreadsheetId}
         onToggleDisplayMode={(mode) => void app.handleToggleDisplayMode(mode)}
         onStartStudy={(dueOnly, mode) => app.startSession(dueOnly, mode)}
         onOpenVocabBook={() => app.setView('vocab')}
-        onSyncSheets={() => void app.handleSyncSheets()}
+        onSyncSheets={localPlayer ? undefined : () => void app.handleSyncSheets()}
+        onExportBackup={localPlayer ? handleExportBackup : undefined}
         onImportPack={app.handleImportPack}
-        onIngestYouTube={app.handleIngestYouTube}
+        onIngestYouTube={localPlayer ? undefined : app.handleIngestYouTube}
         onArchiveSource={(title, archived) => void app.handleArchiveSource(title, archived)}
         onDeleteSource={(title) => void app.handleDeleteSource(title)}
         onRenameSource={(oldTitle, newTitle) => app.handleRenameSource(oldTitle, newTitle)}

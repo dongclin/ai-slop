@@ -14,6 +14,7 @@ import {
   normalizeStatus,
   SAFE_ID_RE,
   sanitizeExternalUrl,
+  sanitizeYouTubeUrl,
 } from '../domain/validation';
 import type {
   CardRepository,
@@ -21,11 +22,56 @@ import type {
   Unsubscribe,
 } from './interface';
 
-export function isSandboxMode(): boolean {
+const PLAYER_STORAGE_PREFIX = 'domain-lingo:player:';
+const PLAYER_CARDS_KEY = `${PLAYER_STORAGE_PREFIX}cards`;
+const PLAYER_REVIEWS_KEY = `${PLAYER_STORAGE_PREFIX}reviews`;
+const PLAYER_BOOKMARKS_KEY = `${PLAYER_STORAGE_PREFIX}bookmarks`;
+const PLAYER_PREFS_KEY = `${PLAYER_STORAGE_PREFIX}prefs`;
+
+export function isLocalPlayerMode(): boolean {
   return Boolean(
-    (globalThis as { __DOMAIN_LINGO_SANDBOX__?: boolean })
-      .__DOMAIN_LINGO_SANDBOX__
+    (globalThis as { __DOMAIN_LINGO_LOCAL_PLAYER__?: boolean })
+      .__DOMAIN_LINGO_LOCAL_PLAYER__
   );
+}
+
+export function isSandboxMode(): boolean {
+  return (
+    isLocalPlayerMode() ||
+    Boolean(
+      (globalThis as { __DOMAIN_LINGO_SANDBOX__?: boolean })
+        .__DOMAIN_LINGO_SANDBOX__
+    )
+  );
+}
+
+function safeReadStorage<T>(key: string): T | null {
+  try {
+    const raw = globalThis.localStorage?.getItem(key);
+    if (!raw) return null;
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+function safeWriteStorage(key: string, value: unknown): void {
+  try {
+    globalThis.localStorage?.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore QuotaExceededError or opaque-origin SecurityError
+  }
+}
+
+export function resetLocalPlayerStorage(): void {
+  try {
+    globalThis.localStorage?.removeItem(PLAYER_CARDS_KEY);
+    globalThis.localStorage?.removeItem(PLAYER_REVIEWS_KEY);
+    globalThis.localStorage?.removeItem(PLAYER_BOOKMARKS_KEY);
+    globalThis.localStorage?.removeItem(PLAYER_PREFS_KEY);
+  } catch {
+    // Ignore opaque-origin SecurityError
+  }
 }
 
 function pickStr(obj: Record<string, unknown>, ...keys: string[]): string {
@@ -36,9 +82,7 @@ function pickStr(obj: Record<string, unknown>, ...keys: string[]): string {
   return '';
 }
 
-function parseInjectedSandboxCards(): Card[] | null {
-  const raw = (globalThis as { __DOMAIN_LINGO_INITIAL_CARDS__?: unknown })
-    .__DOMAIN_LINGO_INITIAL_CARDS__;
+function normalizeRawCards(raw: unknown, strictYouTubeOnly: boolean): Card[] | null {
   if (!Array.isArray(raw) || raw.length === 0) return null;
 
   const byId = new Map<string, Card>();
@@ -54,11 +98,14 @@ function parseInjectedSandboxCards(): Card[] | null {
     }
     const endTimestamp = pickStr(rec, 'endTimestamp', 'end_timestamp');
     const rawLang = pickStr(rec, 'language', 'lang').toLowerCase();
+    const rawUrl = pickStr(rec, 'sourceUrl', 'source_url');
     byId.set(id, {
       id,
       topic: pickStr(rec, 'topic') || 'General',
       sourceTitle: pickStr(rec, 'sourceTitle', 'source_title') || 'Custom Deck',
-      sourceUrl: sanitizeExternalUrl(pickStr(rec, 'sourceUrl', 'source_url')),
+      sourceUrl: strictYouTubeOnly
+        ? sanitizeYouTubeUrl(rawUrl)
+        : sanitizeExternalUrl(rawUrl),
       timestamp: pickStr(rec, 'timestamp'),
       ...(endTimestamp ? { endTimestamp } : {}),
       scenarioZh,
@@ -82,6 +129,12 @@ function parseInjectedSandboxCards(): Card[] | null {
   }
 
   return byId.size > 0 ? Array.from(byId.values()) : null;
+}
+
+function parseInjectedSandboxCards(): Card[] | null {
+  const raw = (globalThis as { __DOMAIN_LINGO_INITIAL_CARDS__?: unknown })
+    .__DOMAIN_LINGO_INITIAL_CARDS__;
+  return normalizeRawCards(raw, isLocalPlayerMode());
 }
 
 export function resolveSandboxDefaultLanguage(): CardLanguage {
@@ -260,7 +313,19 @@ export const SANDBOX_SEED_CARDS: Card[] = [
 ];
 
 export class SandboxCardRepository implements CardRepository {
-  private cards: Card[] = parseInjectedSandboxCards() ?? [...SANDBOX_SEED_CARDS];
+  private cards: Card[];
+
+  constructor() {
+    if (isLocalPlayerMode()) {
+      const persisted = normalizeRawCards(
+        safeReadStorage<unknown>(PLAYER_CARDS_KEY),
+        true
+      );
+      this.cards = persisted ?? parseInjectedSandboxCards() ?? [...SANDBOX_SEED_CARDS];
+    } else {
+      this.cards = parseInjectedSandboxCards() ?? [...SANDBOX_SEED_CARDS];
+    }
+  }
 
   subscribeCards(
     _ownerId: string,
@@ -271,10 +336,19 @@ export class SandboxCardRepository implements CardRepository {
   }
 
   async upsertCards(_ownerId: string, incoming: Card[]): Promise<void> {
+    const strictYouTube = isLocalPlayerMode();
     const byId = new Map<string, Card>();
     for (const c of this.cards) byId.set(c.id, c);
-    for (const c of incoming) byId.set(c.id, c);
+    for (const c of incoming) {
+      byId.set(
+        c.id,
+        strictYouTube ? { ...c, sourceUrl: sanitizeYouTubeUrl(c.sourceUrl) } : c
+      );
+    }
     this.cards = Array.from(byId.values());
+    if (strictYouTube) {
+      safeWriteStorage(PLAYER_CARDS_KEY, this.cards);
+    }
   }
 }
 
@@ -291,6 +365,22 @@ export class SandboxProgressRepository implements ProgressRepository {
     lastSyncedAt: null,
   };
 
+  constructor() {
+    if (!isLocalPlayerMode()) return;
+    const savedReviews = safeReadStorage<Array<[string, ReviewRecord]>>(PLAYER_REVIEWS_KEY);
+    if (Array.isArray(savedReviews)) {
+      this.reviews = new Map(savedReviews);
+    }
+    const savedBookmarks = safeReadStorage<string[]>(PLAYER_BOOKMARKS_KEY);
+    if (Array.isArray(savedBookmarks)) {
+      this.bookmarks = new Set(savedBookmarks);
+    }
+    const savedPrefs = safeReadStorage<UserPreferences>(PLAYER_PREFS_KEY);
+    if (savedPrefs && typeof savedPrefs === 'object') {
+      this.prefs = { ...this.prefs, ...savedPrefs };
+    }
+  }
+
   subscribeReviews(
     _ownerId: string,
     onData: (reviews: Map<string, ReviewRecord>) => void
@@ -301,10 +391,16 @@ export class SandboxProgressRepository implements ProgressRepository {
 
   async saveReview(_ownerId: string, review: ReviewRecord): Promise<void> {
     this.reviews.set(review.cardId, review);
+    if (isLocalPlayerMode()) {
+      safeWriteStorage(PLAYER_REVIEWS_KEY, Array.from(this.reviews.entries()));
+    }
   }
 
   async deleteReview(_ownerId: string, cardId: string): Promise<void> {
     this.reviews.delete(cardId);
+    if (isLocalPlayerMode()) {
+      safeWriteStorage(PLAYER_REVIEWS_KEY, Array.from(this.reviews.entries()));
+    }
   }
 
   subscribeBookmarks(
@@ -322,6 +418,9 @@ export class SandboxProgressRepository implements ProgressRepository {
   ): Promise<void> {
     if (starred) this.bookmarks.add(cardId);
     else this.bookmarks.delete(cardId);
+    if (isLocalPlayerMode()) {
+      safeWriteStorage(PLAYER_BOOKMARKS_KEY, Array.from(this.bookmarks));
+    }
   }
 
   subscribePreferences(
@@ -334,6 +433,9 @@ export class SandboxProgressRepository implements ProgressRepository {
 
   async savePreferences(_ownerId: string, prefs: UserPreferences): Promise<void> {
     this.prefs = { ...prefs };
+    if (isLocalPlayerMode()) {
+      safeWriteStorage(PLAYER_PREFS_KEY, this.prefs);
+    }
   }
 }
 

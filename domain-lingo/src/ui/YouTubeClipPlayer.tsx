@@ -160,16 +160,27 @@ export function YouTubeClipControl({
 
   if (!sourceUrl) return null;
 
-  if (!embed) {
+  const isOpaqueOrigin =
+    typeof window !== 'undefined' &&
+    (!window.location?.origin ||
+      window.location.origin === 'null' ||
+      window.location.protocol === 'file:');
+
+  if (!embed || isOpaqueOrigin) {
     return (
       <a
         href={sourceUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 active:scale-95 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/60"
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className={`inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 font-semibold text-red-700 transition hover:bg-red-100 active:scale-95 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/60 ${
+          compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-xs'
+        }`}
       >
         <Play className="h-3 w-3 fill-current" />
         <span>{timestamp ? `原片 ${timestamp}` : '觀看原片'}</span>
+        <ExternalLink className="h-3 w-3 opacity-75" />
       </a>
     );
   }
