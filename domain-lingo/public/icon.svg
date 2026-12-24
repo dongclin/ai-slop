@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="44" fill="#18181B" />
+  <rect x="34" y="42" width="108" height="120" rx="18" fill="#E7E2D8" transform="rotate(-6 88 102)" />
+  <rect x="46" y="34" width="108" height="120" rx="18" fill="#FFFFFF" />
+  <text x="100" y="96" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="700" font-size="38" fill="#18181B">Aa</text>
+  <rect x="70" y="116" width="60" height="8" rx="4" fill="#0F9D6B" />
+</svg>

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+dist-sandbox/
+.env
+.env.*
+!.env.example
+.firebaserc
+firebase-applet-config.json
+.superpowers/
+coverage/
+*.tsbuildinfo
+.DS_Store

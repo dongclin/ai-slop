@@ -1,0 +1,401 @@
+import {
+  ArrowLeft,
+  ExternalLink,
+  RotateCcw,
+  Sparkles,
+  Undo2,
+} from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  formatMasteryBadge,
+  resolveCardStage,
+  resolveDispatchFormat,
+  type CardStage,
+} from '../domain/scaffolding';
+import type {
+  Card,
+  DispatchFormat,
+  DisplayMode,
+  ReviewRecord,
+  StudyMode,
+  SwipeOutcome,
+} from '../domain/types';
+import { ModeToggle } from './ModeToggle';
+import { QuizCard } from './QuizCard';
+import { SwipeCard } from './SwipeCard';
+
+export function StudyView({
+  queue,
+  allCards = [],
+  reviews,
+  turnNonce = 0,
+  completedCount,
+  totalCount,
+  displayMode,
+  studyMode = 'swipe',
+  speechRate,
+  speechSupported,
+  canUndo,
+  undoToast = null,
+  bookmarkedIds = new Set<string>(),
+  errorMessage = null,
+  needsExternalSignInUrl = null,
+  onBack,
+  onToggleDisplayMode,
+  onToggleStudyMode,
+  onToggleSpeechRate,
+  onToggleBookmark,
+  onSwipe,
+  onUndo,
+  onSpeak,
+  onRestart,
+}: {
+  queue: Card[];
+  allCards?: Card[];
+  reviews?: Map<string, ReviewRecord>;
+  turnNonce?: number;
+  completedCount: number;
+  totalCount: number;
+  displayMode: DisplayMode;
+  studyMode?: StudyMode;
+  speechRate: number;
+  speechSupported: boolean;
+  canUndo: boolean;
+  undoToast?: string | null;
+  bookmarkedIds?: Set<string>;
+  errorMessage?: string | null;
+  needsExternalSignInUrl?: string | null;
+  onBack: () => void;
+  onToggleDisplayMode: (mode: DisplayMode) => void;
+  onToggleStudyMode?: (mode: StudyMode) => void;
+  onToggleSpeechRate: () => void;
+  onToggleBookmark?: (cardId: string) => void;
+  onSwipe: (outcome: SwipeOutcome, format?: DispatchFormat) => void;
+  onUndo: () => void;
+  onSpeak: (text: string) => void;
+  onRestart: () => void;
+}) {
+  const [flipped, setFlipped] = useState(false);
+  const [manualStage, setManualStage] = useState<CardStage | null>(null);
+  const [dragFeedback, setDragFeedback] = useState<{
+    direction: 'left' | 'right' | 'none';
+    intensity: number;
+  }>({ direction: 'none', intensity: 0 });
+
+  const currentCard = queue[0];
+  const nextCard = queue[1];
+  const quizPool = allCards.length > 0 ? allCards : queue;
+
+  const currentReview =
+    currentCard && reviews ? reviews.get(currentCard.id) : undefined;
+  const masteryBadge =
+    currentCard && reviews ? formatMasteryBadge(currentReview) : undefined;
+
+  const activeFormat: DispatchFormat = (() => {
+    if (studyMode === 'quiz') return 'quiz';
+    if (manualStage) return manualStage;
+    if (studyMode === 'auto') {
+      return currentCard && reviews
+        ? resolveDispatchFormat(currentReview)
+        : 'recall';
+    }
+    return currentCard && reviews
+      ? resolveCardStage(currentReview, 'auto')
+      : 'recall';
+  })();
+
+  const isQuizSurface = activeFormat === 'quiz';
+  const activeStage: CardStage = activeFormat === 'learn' ? 'learn' : 'recall';
+
+  useEffect(() => {
+    setFlipped(false);
+    setManualStage(null);
+    setDragFeedback({ direction: 'none', intensity: 0 });
+  }, [currentCard?.id, queue.length, turnNonce, studyMode]);
+
+  const handleDragFeedback = useCallback(
+    (fb: { direction: 'left' | 'right' | 'none'; intensity: number }) => {
+      setDragFeedback(fb);
+    },
+    []
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!currentCard || e.repeat) return;
+      if (
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
+      if (!isQuizSurface) {
+        if (e.code === 'Space') {
+          e.preventDefault();
+          setFlipped((f) => !f);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          onSwipe('again', activeFormat);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          onSwipe('got_it', activeFormat);
+        }
+      }
+      if ((e.key === 'z' || e.key === 'Z') && canUndo) {
+        e.preventDefault();
+        onUndo();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [activeFormat, canUndo, currentCard, isQuizSurface, onSwipe, onUndo]);
+
+  const progressPct =
+    totalCount > 0
+      ? Math.min(Math.round((completedCount / totalCount) * 100), 100)
+      : 100;
+
+  const glowStyle =
+    dragFeedback.direction === 'right'
+      ? {
+          background: `linear-gradient(to left, rgba(16, 185, 129, ${
+            dragFeedback.intensity * 0.44
+          }) 0%, rgba(16, 185, 129, ${dragFeedback.intensity * 0.16}) 55%, transparent 100%)`,
+        }
+      : dragFeedback.direction === 'left'
+        ? {
+            background: `linear-gradient(to right, rgba(239, 68, 68, ${
+              dragFeedback.intensity * 0.44
+            }) 0%, rgba(239, 68, 68, ${dragFeedback.intensity * 0.16}) 55%, transparent 100%)`,
+          }
+        : undefined;
+
+  return (
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 safe-top safe-bottom">
+      {/* Dynamic Progressive Green (Right = 理解) / Red (Left = 相對不理解) Ambient Backdrop */}
+      <div
+        data-testid="swipe-glow-overlay"
+        data-swipe-feedback={dragFeedback.direction}
+        data-swipe-intensity={dragFeedback.intensity.toFixed(2)}
+        aria-hidden="true"
+        style={glowStyle}
+        className="pointer-events-none fixed inset-0 z-0"
+      />
+
+      {/* Top Bar */}
+      <header className="relative z-10 flex items-center justify-between gap-2 pb-2.5">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label="返回首頁"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-zinc-700 shadow-2xs transition hover:bg-stone-50 active:scale-95"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            aria-label="復原上一張"
+            title="復原上一張"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50 active:scale-95 disabled:opacity-30"
+          >
+            <Undo2 className="h-4 w-4" />
+          </button>
+        </div>
+
+        {onToggleStudyMode ? (
+          <div
+            role="group"
+            aria-label="練習方式切換"
+            className="inline-flex rounded-full border border-stone-300/80 bg-stone-200/70 p-0.5 text-[11px] font-semibold"
+          >
+            <button
+              type="button"
+              aria-pressed={studyMode === 'auto'}
+              onClick={() => onToggleStudyMode('auto')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                studyMode === 'auto'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-600'
+              }`}
+            >
+              智慧
+            </button>
+            <button
+              type="button"
+              aria-pressed={studyMode === 'swipe'}
+              onClick={() => onToggleStudyMode('swipe')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                studyMode === 'swipe'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-600'
+              }`}
+            >
+              滑卡
+            </button>
+            <button
+              type="button"
+              aria-pressed={studyMode === 'quiz'}
+              onClick={() => onToggleStudyMode('quiz')}
+              className={`rounded-full px-2.5 py-1 transition ${
+                studyMode === 'quiz'
+                  ? 'bg-white text-zinc-900 shadow-2xs'
+                  : 'text-zinc-600'
+              }`}
+            >
+              選擇題
+            </button>
+          </div>
+        ) : (
+          <p className="text-xs font-semibold text-stone-500">
+            {completedCount} / {totalCount} 已完成
+          </p>
+        )}
+
+        <ModeToggle mode={displayMode} onChange={onToggleDisplayMode} />
+      </header>
+
+      {/* Progress Row */}
+      <div className="relative z-10 mb-3 flex items-center gap-2.5">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200/90">
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+        <span className="shrink-0 text-[11px] font-semibold text-stone-500">
+          {completedCount}/{totalCount}
+        </span>
+      </div>
+
+      {/* Inline Alert Banner (Auth fallback / Sync errors) */}
+      {errorMessage && (
+        <div
+          role="alert"
+          className="relative z-10 mb-3 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800"
+        >
+          <p>{errorMessage}</p>
+          {needsExternalSignInUrl && (
+            <a
+              href={needsExternalSignInUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1.5 inline-flex items-center gap-1 font-bold text-red-900 underline"
+            >
+              Open in Browser to Sign In
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          )}
+        </div>
+      )}
+
+      {/* Undo Quick Toast */}
+      {undoToast && canUndo && (
+        <div
+          role="status"
+          className="relative z-10 mb-3 flex items-center justify-between rounded-2xl bg-zinc-900 px-3.5 py-2 text-xs text-white shadow-sm"
+        >
+          <span>{undoToast}</span>
+          <button
+            type="button"
+            onClick={onUndo}
+            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-bold text-amber-300 hover:bg-white/25"
+          >
+            <Undo2 className="h-3 w-3" />
+            復原
+          </button>
+        </div>
+      )}
+
+      {/* Card Stack Stage */}
+      <main className="relative z-10 flex flex-1 flex-col items-center justify-center">
+        {currentCard ? (
+          isQuizSurface ? (
+            <QuizCard
+              key={`${currentCard.id}-${turnNonce}-quiz`}
+              card={currentCard}
+              pool={quizPool}
+              masteryBadge={masteryBadge}
+              displayMode={displayMode}
+              speechRate={speechRate}
+              speechSupported={speechSupported}
+              bookmarked={bookmarkedIds.has(currentCard.id)}
+              onToggleBookmark={onToggleBookmark}
+              onComplete={(outcome) => onSwipe(outcome, 'quiz')}
+              onSpeak={onSpeak}
+              onToggleSpeechRate={onToggleSpeechRate}
+            />
+          ) : (
+            <div className="relative w-full">
+              {nextCard && (
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 top-3 -bottom-2 rounded-[28px] border border-stone-200/70 bg-stone-100/80 shadow-xs"
+                />
+              )}
+              <SwipeCard
+                key={`${currentCard.id}-${turnNonce}`}
+                card={currentCard}
+                stage={activeStage}
+                masteryBadge={masteryBadge}
+                displayMode={displayMode}
+                speechRate={speechRate}
+                speechSupported={speechSupported}
+                flipped={flipped}
+                bookmarked={bookmarkedIds.has(currentCard.id)}
+                onFlipToggle={() => setFlipped((f) => !f)}
+                onToggleStage={() =>
+                  setManualStage((prev) =>
+                    (prev ?? activeStage) === 'learn' ? 'recall' : 'learn'
+                  )
+                }
+                onToggleBookmark={onToggleBookmark}
+                onSwipe={(outcome) => onSwipe(outcome, activeStage)}
+                onSpeak={onSpeak}
+                onToggleSpeechRate={onToggleSpeechRate}
+                onDragFeedback={handleDragFeedback}
+              />
+            </div>
+          )
+        ) : (
+          <div className="flex w-full flex-col items-center rounded-[28px] border border-stone-200 bg-white p-8 text-center shadow-sm">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+              <Sparkles className="h-7 w-7" />
+            </div>
+            <h2 className="text-xl font-bold text-zinc-900">這輪刷完了！</h2>
+            <p className="mt-2 text-sm text-stone-600">
+              已依據每張卡的熟練權重與趨勢更新下次派發方式與排程。
+            </p>
+            <div className="mt-6 flex w-full flex-col gap-2.5">
+              <button
+                type="button"
+                onClick={onRestart}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98]"
+              >
+                <RotateCcw className="h-4 w-4" />
+                再刷一次這組卡包
+              </button>
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex w-full items-center justify-center rounded-2xl border border-stone-200 bg-stone-50 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-stone-100"
+              >
+                回到主題首頁
+              </button>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* Whisper-light Gesture Cue (No Cluttered Bottom Buttons) */}
+      {currentCard && !isQuizSurface && (
+        <footer className="relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400">
+          ← 相對不理解 · 點卡翻面 · 相對理解 →
+        </footer>
+      )}
+    </div>
+  );
+}

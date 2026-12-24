@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import {
+  buildClozeHint,
+  formatClozeDisplay,
+  splitHighlightedSentence,
+} from './cloze';
+import { SEED_CARDS } from '../sources/seed';
+
+describe('buildClozeHint', () => {
+  it('reveals first letters and blanks for multi-word phrases', () => {
+    expect(buildClozeHint('pour concrete on')).toBe('p___ c_______ o_');
+  });
+
+  it('preserves hyphens in hyphenated phrases like cop-out', () => {
+    expect(buildClozeHint('cop-out')).toBe('c__-o__');
+  });
+
+  it('preserves non-letter symbols such as TLA+ and slash separators', () => {
+    expect(buildClozeHint('TLA+')).toBe('T__+');
+    expect(buildClozeHint('throw / cop-out')).toBe('t____ / c__-o__');
+  });
+
+  it('returns empty string for blank input', () => {
+    expect(buildClozeHint('   ')).toBe('');
+  });
+});
+
+describe('splitHighlightedSentence', () => {
+  it('splits sentence into normal and highlighted segments case-insensitively', () => {
+    const parts = splitHighlightedSentence(
+      "We don't want to pour concrete on something.",
+      'pour concrete on'
+    );
+    expect(parts).toEqual([
+      { text: "We don't want to ", highlighted: false },
+      { text: 'pour concrete on', highlighted: true },
+      { text: ' something.', highlighted: false },
+    ]);
+  });
+
+  it('handles slash-separated multi-blank answer phrases', () => {
+    const parts = splitHighlightedSentence(
+      "I try not to just throw more tokens at the problem because that's the cop-out answer.",
+      'throw / cop-out'
+    );
+    expect(parts.filter((p) => p.highlighted).map((p) => p.text)).toEqual([
+      'throw',
+      'cop-out',
+    ]);
+  });
+
+  it('safely escapes regex metacharacters like TLA+ without throwing', () => {
+    const parts = splitHighlightedSentence(
+      'We verify invariants with TLA+ before shipping.',
+      'TLA+'
+    );
+    expect(parts.some((p) => p.highlighted && p.text === 'TLA+')).toBe(true);
+  });
+});
+
+describe('formatClozeDisplay', () => {
+  it('returns clozeEn verbatim when it already contains blanks', () => {
+    expect(
+      formatClozeDisplay(
+        'The more ____ ____ would be refactoring.',
+        'The more principled fix would be refactoring.',
+        'principled fix'
+      )
+    ).toBe('The more ____ ____ would be refactoring.');
+  });
+
+  it('auto-blanks answerPhrase from fullSentenceEn if clozeEn is missing blanks', () => {
+    expect(
+      formatClozeDisplay(
+        '',
+        'Nuance tends to lead to slop.',
+        'slop'
+      )
+    ).toBe('Nuance tends to lead to ____.');
+  });
+});
+
+describe('SEED_CARDS integrity', () => {
+  it('contains 40 original active AI Engineering sample cards with unique IDs and compact+detail fields', () => {
+    expect(SEED_CARDS).toHaveLength(40);
+    const ids = new Set(SEED_CARDS.map((c) => c.id));
+    expect(ids.size).toBe(40);
+    for (const card of SEED_CARDS) {
+      expect(card.status).toBe('active');
+      expect(card.topic).toBe('AI Engineering');
+      expect(card.scenarioZh.trim().length).toBeGreaterThan(0);
+      expect(card.clozeEn.includes('____')).toBe(true);
+      expect(card.answerPhrase.trim().length).toBeGreaterThan(0);
+      expect(card.fullSentenceEn.trim().length).toBeGreaterThan(0);
+      expect(card.plainEn.trim().length).toBeGreaterThan(0);
+      expect(card.nuanceZh.trim().length).toBeGreaterThan(0);
+    }
+  });
+});

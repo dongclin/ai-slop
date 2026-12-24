@@ -1,0 +1,218 @@
+{
+  "architecture": "Zero-Trust Backend-Only (firestore.rules = allow read, write: if false; all access via Express BFF using Firebase Admin SDK scoped by req.auth.uid)",
+  "entities": {
+    "Card": {
+      "title": "Card",
+      "description": "An output-first English or Japanese expression flashcard owned by a user",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the card owner",
+          "maxLength": 128
+        },
+        "cardId": {
+          "type": "string",
+          "description": "Deterministic card identifier (e.g., sample-en-01, yt-abc123-01)",
+          "maxLength": 100,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "description": "Domain topic label",
+          "maxLength": 80
+        },
+        "language": {
+          "type": "string",
+          "description": "en or ja",
+          "maxLength": 8
+        },
+        "sourceTitle": {
+          "type": "string",
+          "description": "Material title",
+          "maxLength": 200
+        },
+        "sourceUrl": {
+          "type": "string",
+          "description": "Optional canonical YouTube or reference URL",
+          "maxLength": 500
+        },
+        "timestamp": {
+          "type": "string",
+          "description": "Optional clip start timestamp (MM:SS)",
+          "maxLength": 32
+        },
+        "endTimestamp": {
+          "type": "string",
+          "description": "Optional clip end timestamp (MM:SS)",
+          "maxLength": 32
+        },
+        "scenarioZh": {
+          "type": "string",
+          "description": "Traditional Chinese speaking scenario prompt",
+          "maxLength": 400
+        },
+        "clozeEn": {
+          "type": "string",
+          "description": "Target-language cloze sentence with uniform ____ blank",
+          "maxLength": 600
+        },
+        "answerPhrase": {
+          "type": "string",
+          "description": "Target expression filling the blank",
+          "maxLength": 200
+        },
+        "fullSentenceEn": {
+          "type": "string",
+          "description": "Complete target-language sentence",
+          "maxLength": 600
+        },
+        "plainEn": {
+          "type": "string",
+          "description": "Plain phrasing (EN) or hiragana reading + plain equivalent (JA)",
+          "maxLength": 400
+        },
+        "nuanceZh": {
+          "type": "string",
+          "description": "Register and usage note in Traditional Chinese",
+          "maxLength": 600
+        },
+        "cardType": {
+          "type": "string",
+          "description": "term, metaphor, or frame",
+          "maxLength": 20
+        },
+        "status": {
+          "type": "string",
+          "description": "active or archived",
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO date string",
+          "maxLength": 40
+        },
+        "origin": {
+          "type": "string",
+          "description": "seed, sheets, or json_import",
+          "maxLength": 20
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch ms when card was last saved"
+        }
+      },
+      "required": [
+        "ownerId",
+        "cardId",
+        "topic",
+        "language",
+        "sourceTitle",
+        "scenarioZh",
+        "clozeEn",
+        "answerPhrase",
+        "fullSentenceEn",
+        "cardType",
+        "status",
+        "createdAt",
+        "origin",
+        "updatedAt"
+      ]
+    },
+    "ReviewRecord": {
+      "title": "ReviewRecord",
+      "description": "Per-card spaced-repetition review state owned by a user",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "cardId": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9._-]+$" },
+        "box": { "type": "number", "description": "Leitner box index (0 to 5)" },
+        "streak": { "type": "number", "description": "Consecutive successful recalls" },
+        "lapses": { "type": "number", "description": "Total missed count" },
+        "masteryWeight": { "type": "number", "description": "Continuous mastery score (0 to 100)" },
+        "recentOutcomes": {
+          "type": "array",
+          "description": "Last 5 outcomes ('got_it' | 'again') for trend badge"
+        },
+        "nextReviewAt": { "type": "number", "description": "Epoch ms for next scheduled review" },
+        "lastReviewedAt": { "type": "number", "description": "Epoch ms of most recent review" }
+      },
+      "required": ["ownerId", "cardId", "box", "streak", "lapses", "nextReviewAt", "lastReviewedAt"]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user study preferences and optional linked spreadsheet ID",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "displayMode": { "type": "string", "description": "compact or detail", "maxLength": 16 },
+        "speechRate": { "type": "number", "description": "TTS playback speed (0.5 to 1.5)" },
+        "spreadsheetId": { "type": "string", "maxLength": 128 },
+        "lastSyncedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "displayMode", "speechRate", "spreadsheetId"]
+    },
+    "VocabBookmark": {
+      "title": "VocabBookmark",
+      "description": "User-saved personal vocabulary bookmark referencing a cardId",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "cardId": { "type": "string", "maxLength": 100, "pattern": "^[a-zA-Z0-9._-]+$" },
+        "savedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "cardId", "savedAt"]
+    },
+    "IngestQuotaWeekly": {
+      "title": "IngestQuotaWeekly",
+      "description": "Per-user weekly AI ingest reservation counter (Asia/Taipei Monday reset)",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "weekKey": { "type": "string", "maxLength": 20 },
+        "count": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["ownerId", "weekKey", "count", "updatedAt"]
+    },
+    "IngestMonthly": {
+      "title": "IngestMonthly",
+      "description": "Global monthly video & USD budget hard-stop tracker",
+      "type": "object",
+      "properties": {
+        "monthKey": { "type": "string", "maxLength": 12 },
+        "videos": { "type": "number" },
+        "estimatedUsd": { "type": "number" },
+        "notifiedAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["monthKey", "videos", "estimatedUsd"]
+    }
+  },
+  "firestore": {
+    "/cards/{ownerId__cardId}": {
+      "schema": "Card",
+      "description": "Backend-only user-owned EN/JA flashcard deck items"
+    },
+    "/reviews/{ownerId__cardId}": {
+      "schema": "ReviewRecord",
+      "description": "Backend-only user-owned SRS progress records"
+    },
+    "/vocabBookmarks/{ownerId__cardId}": {
+      "schema": "VocabBookmark",
+      "description": "Backend-only user-owned starred vocabulary items"
+    },
+    "/userPreferences/{uid}": {
+      "schema": "UserPreferences",
+      "description": "Backend-only user study preferences"
+    },
+    "/ingestQuotas/{uid__weekKey}": {
+      "schema": "IngestQuotaWeekly",
+      "description": "Backend-only atomic Reserve-First weekly user ingest counters"
+    },
+    "/ingestMonthly/{monthKey}": {
+      "schema": "IngestMonthly",
+      "description": "Backend-only atomic monthly cost/video hard-stop ledger"
+    }
+  }
+}

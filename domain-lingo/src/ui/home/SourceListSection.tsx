@@ -1,0 +1,309 @@
+import {
+  Archive,
+  ArchiveRestore,
+  BookOpen,
+  ChevronDown,
+  Pencil,
+  Trash2,
+} from 'lucide-react';
+import { useState } from 'react';
+import type { CardLanguage } from '../../domain/types';
+
+export function SourceListSection({
+  sourceTitles,
+  sourceMetadata,
+  archivedSources,
+  activeSource,
+  onSelectSource,
+  onArchiveSource,
+  onDeleteSource,
+  onRenameSource,
+}: {
+  sourceTitles: string[];
+  sourceMetadata?: Map<string, { count: number; language: CardLanguage }>;
+  archivedSources: Array<{ title: string; count: number; language: CardLanguage }>;
+  activeSource: string;
+  onSelectSource: (source: string) => void;
+  onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
+  onDeleteSource?: (sourceTitle: string) => void;
+  onRenameSource?: (oldTitle: string, newTitle: string) => Promise<boolean>;
+}) {
+  const [confirmDeleteTitle, setConfirmDeleteTitle] = useState<string | null>(null);
+  const [renamingTitle, setRenamingTitle] = useState<string | null>(null);
+  const [renameInput, setRenameInput] = useState('');
+  const [savingRename, setSavingRename] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
+
+  const handleRenameSave = async (oldTitle: string) => {
+    if (!onRenameSource) return;
+    setSavingRename(true);
+    try {
+      const ok = await onRenameSource(oldTitle, renameInput);
+      if (ok) {
+        setRenamingTitle(null);
+        setRenameInput('');
+      }
+    } finally {
+      setSavingRename(false);
+    }
+  };
+
+  return (
+    <>
+      {sourceTitles.length > 0 && (
+        <section className="mt-5">
+          <h2 className="mb-2.5 text-xs font-bold tracking-wider text-stone-500 uppercase">
+            教材來源
+          </h2>
+          <div className="space-y-2">
+            {sourceTitles.map((title) => {
+              const selected = activeSource === title;
+              const meta = sourceMetadata?.get(title);
+              const isConfirmingDelete = confirmDeleteTitle === title;
+              const isRenaming = renamingTitle === title;
+              return (
+                <div
+                  key={title}
+                  className={`rounded-2xl border transition ${
+                    selected
+                      ? 'border-zinc-900 bg-zinc-900 text-white'
+                      : 'border-stone-200/90 bg-white text-zinc-800'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5 px-3.5 py-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onSelectSource(selected ? 'ALL' : title)}
+                      className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium"
+                    >
+                      <BookOpen className="h-4 w-4 shrink-0 opacity-70" />
+                      <span className="truncate">{title}</span>
+                    </button>
+
+                    <div className="flex shrink-0 items-center gap-1">
+                      <span className="mr-1 text-[11px] opacity-65">
+                        {selected ? '已篩選' : meta ? `${meta.count}張` : '單獨刷'}
+                      </span>
+                      {onRenameSource && (
+                        <button
+                          type="button"
+                          aria-label={`重新命名教材 ${title}`}
+                          title="修改教材名稱"
+                          onClick={() => {
+                            setConfirmDeleteTitle(null);
+                            if (isRenaming) {
+                              setRenamingTitle(null);
+                            } else {
+                              setRenamingTitle(title);
+                              setRenameInput(title);
+                            }
+                          }}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
+                            selected
+                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700'
+                          }`}
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {onArchiveSource && (
+                        <button
+                          type="button"
+                          aria-label={`封存教材 ${title}`}
+                          title="封存教材（保留單字卡與紀錄）"
+                          onClick={() => {
+                            setConfirmDeleteTitle(null);
+                            setRenamingTitle(null);
+                            onArchiveSource(title, true);
+                          }}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
+                            selected
+                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700'
+                          }`}
+                        >
+                          <Archive className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                      {onDeleteSource && (
+                        <button
+                          type="button"
+                          aria-label={`刪除教材 ${title}`}
+                          title="刪除教材與所有單字卡"
+                          onClick={() => {
+                            setRenamingTitle(null);
+                            setConfirmDeleteTitle(isConfirmingDelete ? null : title);
+                          }}
+                          className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
+                            selected
+                              ? 'text-zinc-300 hover:bg-red-500/20 hover:text-red-300'
+                              : 'text-stone-400 hover:bg-red-50 hover:text-red-600'
+                          }`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {isRenaming && onRenameSource && (
+                    <div className="flex items-center gap-2 rounded-b-2xl border-t border-stone-200/80 bg-stone-50 px-3.5 py-2.5 text-zinc-900">
+                      <input
+                        type="text"
+                        aria-label="新的教材名稱"
+                        value={renameInput}
+                        onChange={(e) => setRenameInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && !savingRename) {
+                            void handleRenameSave(title);
+                          } else if (e.key === 'Escape') {
+                            setRenamingTitle(null);
+                          }
+                        }}
+                        className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 outline-none focus:border-zinc-900"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setRenamingTitle(null)}
+                        className="shrink-0 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600"
+                      >
+                        取消
+                      </button>
+                      <button
+                        type="button"
+                        disabled={savingRename || !renameInput.trim() || renameInput.trim() === title}
+                        onClick={() => void handleRenameSave(title)}
+                        className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-800 disabled:opacity-45"
+                      >
+                        {savingRename ? '儲存中' : '儲存'}
+                      </button>
+                    </div>
+                  )}
+
+                  {isConfirmingDelete && onDeleteSource && (
+                    <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900">
+                      <span>確定刪除教材與底下所有單字卡？（無法復原）</span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteTitle(null)}
+                          className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600"
+                        >
+                          取消
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteTitle(null);
+                            onDeleteSource(title);
+                          }}
+                          className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white hover:bg-red-700"
+                        >
+                          確定刪除
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {archivedSources.length > 0 && (
+        <section className="mt-4">
+          <button
+            type="button"
+            onClick={() => setShowArchived((v) => !v)}
+            className="flex w-full items-center justify-between rounded-2xl border border-stone-200/80 bg-stone-50/90 px-4 py-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Archive className="h-3.5 w-3.5 text-stone-400" />
+              已封存教材（{archivedSources.length}）
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-stone-400 transition ${showArchived ? 'rotate-180' : ''}`}
+            />
+          </button>
+
+          {showArchived && (
+            <div className="mt-2 space-y-2">
+              {archivedSources.map((src) => {
+                const isConfirmingDelete = confirmDeleteTitle === src.title;
+                return (
+                  <div
+                    key={src.title}
+                    className="rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600"
+                  >
+                    <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
+                      <span className="flex min-w-0 items-center gap-1.5 truncate">
+                        <span className="truncate font-medium">{src.title}</span>
+                        <span className="shrink-0 text-[10px] text-stone-400">
+                          {src.count}張
+                        </span>
+                      </span>
+                      <div className="flex shrink-0 items-center gap-1">
+                        {onArchiveSource && (
+                          <button
+                            type="button"
+                            aria-label={`還原教材 ${src.title}`}
+                            title="解除封存"
+                            onClick={() => onArchiveSource(src.title, false)}
+                            className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-stone-50"
+                          >
+                            <ArchiveRestore className="h-3 w-3" />
+                            還原
+                          </button>
+                        )}
+                        {onDeleteSource && (
+                          <button
+                            type="button"
+                            aria-label={`刪除已封存教材 ${src.title}`}
+                            title="永久刪除"
+                            onClick={() =>
+                              setConfirmDeleteTitle(isConfirmingDelete ? null : src.title)
+                            }
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {isConfirmingDelete && onDeleteSource && (
+                      <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900">
+                        <span>確定永久刪除教材與所有單字卡？</span>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteTitle(null)}
+                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600"
+                          >
+                            取消
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setConfirmDeleteTitle(null);
+                              onDeleteSource(src.title);
+                            }}
+                            className="rounded-lg bg-red-600 px-2.5 py-1 font-bold text-white hover:bg-red-700"
+                          >
+                            確定刪除
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+    </>
+  );
+}

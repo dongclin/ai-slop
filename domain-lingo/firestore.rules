@@ -1,0 +1,15 @@
+rules_version = '2';
+
+// Zero-Trust Data Plane Policy (v2.0):
+// Direct client-to-Firestore access is COMPLETELY DENIED on all paths.
+// Every read/write MUST go through the Zero-Trust Cloud Run backend (/api/*),
+// which verifies Firebase ID Token (checkRevoked=true), Google provider, email_verified,
+// server-side allowlist, strict ownerId=uid isolation, and atomic quotas via Admin SDK ADC.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
