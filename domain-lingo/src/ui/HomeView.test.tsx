@@ -9,10 +9,13 @@ describe('HomeView', () => {
     const onApplyUpdate = vi.fn();
     const onClearMessages = vi.fn();
     const onSaveSpreadsheetId = vi.fn().mockResolvedValue(true);
+    const onToggleTheme = vi.fn();
 
     render(
       <HomeView
         userEmail="alice@example.com"
+        theme="light"
+        onToggleTheme={onToggleTheme}
         displayMode="compact"
         topicSummaries={[
           { topic: 'AI Engineering', totalCount: 40, dueCount: 25, masteredCount: 5 },
@@ -49,6 +52,8 @@ describe('HomeView', () => {
     );
 
     expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '切換為深色模式' }));
+    expect(onToggleTheme).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: /開啟試算表/ })).toHaveAttribute(
       'href',
       'https://docs.google.com/spreadsheets/d/custom-sheet-id/edit'

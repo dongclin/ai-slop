@@ -166,7 +166,7 @@ export function YouTubeClipControl({
         href={sourceUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 active:scale-95"
+        className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100 active:scale-95 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/60"
       >
         <Play className="h-3 w-3 fill-current" />
         <span>{timestamp ? `原片 ${timestamp}` : '觀看原片'}</span>
@@ -206,7 +206,7 @@ export function YouTubeClipControl({
             setReplayNonce((n) => n + 1);
             setOpen(true);
           }}
-          className={`inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 font-semibold text-red-700 transition hover:bg-red-100 active:scale-95 ${
+          className={`inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50/90 font-semibold text-red-700 transition hover:bg-red-100 active:scale-95 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-300 dark:hover:bg-red-900/60 ${
             compact ? 'px-2.5 py-1.5 text-xs' : 'px-3 py-2 text-xs'
           }`}
         >
@@ -216,7 +216,7 @@ export function YouTubeClipControl({
       ) : (
         <div
           data-testid="inline-youtube-player"
-          className="relative z-30 mt-1 w-full overflow-hidden rounded-2xl border border-stone-200 bg-zinc-950 shadow-sm"
+          className="relative z-30 mt-1 w-full overflow-hidden rounded-2xl border border-stone-200 bg-zinc-950 shadow-sm dark:border-zinc-700"
         >
           <div className="flex items-center justify-between gap-2 bg-zinc-900 px-3 py-1.5 text-[11px] text-zinc-200">
             <span className="truncate font-semibold">

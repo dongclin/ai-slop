@@ -52,7 +52,7 @@ export function SourceListSection({
     <>
       {sourceTitles.length > 0 && (
         <section className="mt-5">
-          <h2 className="mb-2.5 text-xs font-bold tracking-wider text-stone-500 uppercase">
+          <h2 className="mb-2.5 text-xs font-bold tracking-wider text-stone-500 uppercase dark:text-zinc-400">
             教材來源
           </h2>
           <div className="space-y-2">
@@ -66,8 +66,8 @@ export function SourceListSection({
                   key={title}
                   className={`rounded-2xl border transition ${
                     selected
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-stone-200/90 bg-white text-zinc-800'
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-stone-200/90 bg-white text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1.5 px-3.5 py-2.5">
@@ -100,8 +100,8 @@ export function SourceListSection({
                           }}
                           className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
                             selected
-                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
-                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700'
+                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white dark:text-zinc-600 dark:hover:bg-zinc-200 dark:hover:text-zinc-950'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200'
                           }`}
                         >
                           <Pencil className="h-3.5 w-3.5" />
@@ -119,8 +119,8 @@ export function SourceListSection({
                           }}
                           className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
                             selected
-                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white'
-                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700'
+                              ? 'text-zinc-300 hover:bg-zinc-800 hover:text-white dark:text-zinc-600 dark:hover:bg-zinc-200 dark:hover:text-zinc-950'
+                              : 'text-stone-400 hover:bg-stone-100 hover:text-zinc-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200'
                           }`}
                         >
                           <Archive className="h-3.5 w-3.5" />
@@ -137,8 +137,8 @@ export function SourceListSection({
                           }}
                           className={`inline-flex h-7 w-7 items-center justify-center rounded-full transition ${
                             selected
-                              ? 'text-zinc-300 hover:bg-red-500/20 hover:text-red-300'
-                              : 'text-stone-400 hover:bg-red-50 hover:text-red-600'
+                              ? 'text-zinc-300 hover:bg-red-500/20 hover:text-red-300 dark:text-zinc-600 dark:hover:bg-red-100 dark:hover:text-red-600'
+                              : 'text-stone-400 hover:bg-red-50 hover:text-red-600 dark:text-zinc-500 dark:hover:bg-red-950/60 dark:hover:text-red-400'
                           }`}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
@@ -148,7 +148,7 @@ export function SourceListSection({
                   </div>
 
                   {isRenaming && onRenameSource && (
-                    <div className="flex items-center gap-2 rounded-b-2xl border-t border-stone-200/80 bg-stone-50 px-3.5 py-2.5 text-zinc-900">
+                    <div className="flex items-center gap-2 rounded-b-2xl border-t border-stone-200/80 bg-stone-50 px-3.5 py-2.5 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-zinc-100">
                       <input
                         type="text"
                         aria-label="新的教材名稱"
@@ -161,12 +161,12 @@ export function SourceListSection({
                             setRenamingTitle(null);
                           }
                         }}
-                        className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 outline-none focus:border-zinc-900"
+                        className="min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-zinc-400"
                       />
                       <button
                         type="button"
                         onClick={() => setRenamingTitle(null)}
-                        className="shrink-0 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600"
+                        className="shrink-0 rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                       >
                         取消
                       </button>
@@ -174,7 +174,7 @@ export function SourceListSection({
                         type="button"
                         disabled={savingRename || !renameInput.trim() || renameInput.trim() === title}
                         onClick={() => void handleRenameSave(title)}
-                        className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-800 disabled:opacity-45"
+                        className="shrink-0 rounded-lg bg-zinc-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-zinc-800 disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                       >
                         {savingRename ? '儲存中' : '儲存'}
                       </button>
@@ -182,13 +182,13 @@ export function SourceListSection({
                   )}
 
                   {isConfirmingDelete && onDeleteSource && (
-                    <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900">
+                    <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
                       <span>確定刪除教材與底下所有單字卡？（無法復原）</span>
                       <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteTitle(null)}
-                          className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600"
+                          className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                         >
                           取消
                         </button>
@@ -217,14 +217,14 @@ export function SourceListSection({
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="flex w-full items-center justify-between rounded-2xl border border-stone-200/80 bg-stone-50/90 px-4 py-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-100"
+            className="flex w-full items-center justify-between rounded-2xl border border-stone-200/80 bg-stone-50/90 px-4 py-2.5 text-xs font-semibold text-stone-600 hover:bg-stone-100 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-400 dark:hover:bg-zinc-800"
           >
             <span className="inline-flex items-center gap-1.5">
-              <Archive className="h-3.5 w-3.5 text-stone-400" />
+              <Archive className="h-3.5 w-3.5 text-stone-400 dark:text-zinc-500" />
               已封存教材（{archivedSources.length}）
             </span>
             <ChevronDown
-              className={`h-4 w-4 text-stone-400 transition ${showArchived ? 'rotate-180' : ''}`}
+              className={`h-4 w-4 text-stone-400 transition dark:text-zinc-500 ${showArchived ? 'rotate-180' : ''}`}
             />
           </button>
 
@@ -235,12 +235,12 @@ export function SourceListSection({
                 return (
                   <div
                     key={src.title}
-                    className="rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600"
+                    className="rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400"
                   >
                     <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
                       <span className="flex min-w-0 items-center gap-1.5 truncate">
                         <span className="truncate font-medium">{src.title}</span>
-                        <span className="shrink-0 text-[10px] text-stone-400">
+                        <span className="shrink-0 text-[10px] text-stone-400 dark:text-zinc-500">
                           {src.count}張
                         </span>
                       </span>
@@ -251,7 +251,7 @@ export function SourceListSection({
                             aria-label={`還原教材 ${src.title}`}
                             title="解除封存"
                             onClick={() => onArchiveSource(src.title, false)}
-                            className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-stone-50"
+                            className="inline-flex items-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
                           >
                             <ArchiveRestore className="h-3 w-3" />
                             還原
@@ -265,7 +265,7 @@ export function SourceListSection({
                             onClick={() =>
                               setConfirmDeleteTitle(isConfirmingDelete ? null : src.title)
                             }
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600"
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-stone-400 hover:bg-red-50 hover:text-red-600 dark:text-zinc-500 dark:hover:bg-red-950/60 dark:hover:text-red-400"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </button>
@@ -274,13 +274,13 @@ export function SourceListSection({
                     </div>
 
                     {isConfirmingDelete && onDeleteSource && (
-                      <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900">
+                      <div className="flex items-center justify-between gap-2 rounded-b-2xl border-t border-red-200/70 bg-red-50 px-3.5 py-2 text-[11px] text-red-900 dark:border-red-900/60 dark:bg-red-950/50 dark:text-red-200">
                         <span>確定永久刪除教材與所有單字卡？</span>
                         <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteTitle(null)}
-                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600"
+                            className="rounded-lg border border-stone-200 bg-white px-2.5 py-1 font-semibold text-stone-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
                           >
                             取消
                           </button>

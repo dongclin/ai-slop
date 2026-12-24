@@ -8,6 +8,10 @@ import type {
   StudyMode,
 } from '../domain/types';
 import { isWorkspaceAuthConfigured } from '../services/googleAuth';
+import {
+  isSandboxMode,
+  resolveSandboxDefaultLanguage,
+} from '../storage/sandboxRepo';
 import { getAppContainer } from './container';
 import { formatUserError, type UndoSnapshot } from './hooks/helpers';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
@@ -31,7 +35,9 @@ export function useStudyApp() {
   const [spreadsheetId, setSpreadsheetId] = useState<string>('');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  const [activeLanguage, setActiveLanguage] = useState<CardLanguage>('en');
+  const [activeLanguage, setActiveLanguage] = useState<CardLanguage>(() =>
+    isSandboxMode() ? resolveSandboxDefaultLanguage() : 'en'
+  );
   const [activeTopic, setActiveTopic] = useState<string>('ALL');
   const [activeSource, setActiveSource] = useState<string>('ALL');
   const [sessionLimit, setSessionLimit] = useState<number>(20);

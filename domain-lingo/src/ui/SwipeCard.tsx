@@ -28,8 +28,8 @@ function getSwipeVisuals(rightProgress: number, leftProgress: number) {
     };
   }
   return {
-    borderColor: 'rgba(231, 226, 216, 0.9)',
-    boxShadow: '0 14px 38px -14px rgba(24, 24, 27, 0.16)',
+    borderColor: undefined as string | undefined,
+    boxShadow: undefined as string | undefined,
     washGradient: 'none',
   };
 }
@@ -103,7 +103,6 @@ export function SwipeCard({
       style={{
         transform: `translate3d(${translateX}px, ${drag.y}px, 0) rotate(${rotateDeg}deg)`,
         opacity: exiting ? 0 : 1,
-        backgroundColor: '#FFFFFF',
         borderColor: visuals.borderColor,
         boxShadow: visuals.boxShadow,
         transition: drag.active
@@ -111,7 +110,7 @@ export function SwipeCard({
           : 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms ease-out, border-color 180ms ease, box-shadow 180ms ease',
         touchAction: 'pan-y',
       }}
-      className="relative flex min-h-[430px] w-full select-none flex-col justify-between overflow-hidden rounded-[28px] border-2 p-6 cursor-pointer"
+      className="relative flex min-h-[430px] w-full select-none flex-col justify-between overflow-hidden rounded-[28px] border-2 border-[#E7E2D8]/90 bg-white p-6 shadow-[0_14px_38px_-14px_rgba(24,24,27,0.16)] cursor-pointer dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)]"
     >
       {/* Progressive Full-Card Green/Red Color Wash */}
       <div
@@ -134,7 +133,7 @@ export function SwipeCard({
         className={`pointer-events-none absolute top-5 left-5 z-20 rounded-xl border-2 px-3.5 py-1.5 text-sm font-extrabold tracking-wide shadow-sm transition-colors ${
           rightLocked
             ? 'border-emerald-600 bg-emerald-600 text-white'
-            : 'border-emerald-600 bg-emerald-50/95 text-emerald-800'
+            : 'border-emerald-600 bg-emerald-50/95 text-emerald-800 dark:bg-emerald-950/95 dark:text-emerald-200'
         }`}
       >
         理解 ✓
@@ -148,7 +147,7 @@ export function SwipeCard({
         className={`pointer-events-none absolute top-5 right-5 z-20 rounded-xl border-2 px-3.5 py-1.5 text-sm font-extrabold tracking-wide shadow-sm transition-colors ${
           leftLocked
             ? 'border-red-600 bg-red-600 text-white'
-            : 'border-red-500 bg-red-50/95 text-red-700'
+            : 'border-red-500 bg-red-50/95 text-red-700 dark:bg-red-950/95 dark:text-red-200'
         }`}
       >
         相對不理解 ✕
@@ -157,15 +156,15 @@ export function SwipeCard({
       {/* Card Meta Top */}
       <div className="relative z-20 flex items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-100/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700">
+          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-100/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
             {card.topic}
           </span>
           {!flipped && (
             <span
               className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
                 stage === 'learn'
-                  ? 'bg-sky-50 text-sky-700 ring-sky-200/80'
-                  : 'bg-amber-50 text-amber-800 ring-amber-200/80'
+                  ? 'bg-sky-50 text-sky-700 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70'
+                  : 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70'
               }`}
             >
               {stage === 'learn' ? '🌱 首次學習' : '🎯 挖空輸出'}
@@ -187,7 +186,7 @@ export function SwipeCard({
             <button
               type="button"
               onClick={onToggleStage}
-              className="shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-50"
+              className="shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
             >
               {stage === 'learn' ? '切挖空' : '看原句'}
             </button>
@@ -196,7 +195,7 @@ export function SwipeCard({
           <span
             title={flipped ? '點擊翻回正面' : '點擊翻看背面'}
             aria-hidden="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-200/80 bg-white/70 text-stone-400"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-200/80 bg-white/70 text-stone-400 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-400"
           >
             <RotateCw className="h-3.5 w-3.5" />
           </span>
@@ -209,12 +208,12 @@ export function SwipeCard({
               onClick={() => onToggleBookmark(card.id)}
               className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition active:scale-90 ${
                 bookmarked
-                  ? 'border-amber-300 bg-amber-50 text-amber-500'
-                  : 'border-stone-200 bg-white/80 text-stone-400 hover:text-amber-500'
+                  ? 'border-amber-300 bg-amber-50 text-amber-500 dark:border-amber-700 dark:bg-amber-950/60 dark:text-amber-400'
+                  : 'border-stone-200 bg-white/80 text-stone-400 hover:text-amber-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400 dark:hover:text-amber-400'
               }`}
             >
               <Star
-                className={`h-4 w-4 ${bookmarked ? 'fill-amber-400 text-amber-500' : ''}`}
+                className={`h-4 w-4 ${bookmarked ? 'fill-amber-400 text-amber-500 dark:text-amber-400' : ''}`}
               />
             </button>
           )}

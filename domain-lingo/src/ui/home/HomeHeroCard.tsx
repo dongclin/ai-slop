@@ -46,7 +46,7 @@ export function HomeHeroCard({
       <section
         aria-busy="true"
         aria-label="載入個人詞庫中"
-        className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)]"
+        className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)] dark:border dark:border-zinc-800"
       >
         <div className="space-y-3 animate-pulse">
           <div className="h-3 w-28 rounded-full bg-zinc-700" />
@@ -66,7 +66,7 @@ export function HomeHeroCard({
 
   if (totalActiveCount === 0) {
     return (
-      <section className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)]">
+      <section className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)] dark:border dark:border-zinc-800">
         <p className="text-xs font-semibold tracking-wider text-emerald-400 uppercase">
           {accessDenied
             ? 'Zero-Trust 白名單保護'
@@ -137,7 +137,7 @@ export function HomeHeroCard({
   const allCount = dueCount > 0 ? dueCount : totalActiveCount;
 
   return (
-    <section className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)]">
+    <section className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)] dark:border dark:border-zinc-800">
       {(activeSource !== 'ALL' || activeTopic !== 'ALL') && (
         <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
           <span className="truncate">

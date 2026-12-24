@@ -8,6 +8,7 @@ import {
   type LocalDevPersonaId,
 } from './services/localDevAuth';
 import { usePwaUpdate } from './services/pwaUpdate';
+import { useTheme } from './services/theme';
 import { isSandboxMode } from './storage/sandboxRepo';
 import { HomeView } from './ui/HomeView';
 import { StudyView } from './ui/StudyView';
@@ -51,6 +52,7 @@ function SandboxBanner() {
 export function App() {
   const app = useStudyApp();
   const { updateAvailable, applyUpdate } = usePwaUpdate();
+  const { theme, toggleTheme } = useTheme();
   const totalActiveCount = app.languageFilteredCards.filter(
     (c) => c.status === 'active'
   ).length;
@@ -96,7 +98,7 @@ export function App() {
         <SandboxBanner />
         <Suspense
           fallback={
-            <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center text-xs font-medium text-stone-500">
+            <div className="mx-auto flex min-h-dvh w-full max-w-md items-center justify-center text-xs font-medium text-stone-500 dark:text-zinc-400">
               載入單字本中...
             </div>
           }
@@ -125,6 +127,8 @@ export function App() {
         isHydrating={!app.authReady || app.loadingAccount}
         accessDenied={app.accessDenied}
         quota={app.quota}
+        theme={theme}
+        onToggleTheme={toggleTheme}
         displayMode={app.displayMode}
         activeLanguage={app.activeLanguage}
         topicSummaries={app.topicSummaries}

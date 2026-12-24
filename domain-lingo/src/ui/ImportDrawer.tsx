@@ -226,17 +226,17 @@ export function ImportDrawer({
           handleClose();
         }
       }}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/45 p-0 sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/45 p-0 sm:items-center sm:p-4 dark:bg-black/70"
     >
-      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] safe-bottom">
+      <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] safe-bottom dark:border dark:border-zinc-800 dark:bg-zinc-900">
         <div className="flex items-center justify-between pb-3">
           <div className="flex items-center gap-2">
             {tab === 'youtube' ? (
-              <Link2 className="h-5 w-5 text-red-600" />
+              <Link2 className="h-5 w-5 text-red-600 dark:text-red-400" />
             ) : (
-              <FileJson className="h-5 w-5 text-zinc-800" />
+              <FileJson className="h-5 w-5 text-zinc-800 dark:text-zinc-200" />
             )}
-            <h2 id="import-drawer-title" className="text-base font-bold text-zinc-900">
+            <h2 id="import-drawer-title" className="text-base font-bold text-zinc-900 dark:text-zinc-100">
               新增學習教材
             </h2>
           </div>
@@ -244,7 +244,7 @@ export function ImportDrawer({
             type="button"
             onClick={handleClose}
             aria-label="關閉"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
             <X className="h-4 w-4" />
           </button>
@@ -254,7 +254,7 @@ export function ImportDrawer({
         {onIngestYouTube && (
           <div
             role="tablist"
-            className="mb-4 grid grid-cols-2 rounded-2xl bg-stone-100 p-1 text-xs font-semibold"
+            className="mb-4 grid grid-cols-2 rounded-2xl bg-stone-100 p-1 text-xs font-semibold dark:bg-zinc-950"
           >
             <button
               type="button"
@@ -266,8 +266,8 @@ export function ImportDrawer({
               }}
               className={`rounded-xl py-2 transition ${
                 tab === 'youtube'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-stone-500'
+                  ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-stone-500 dark:text-zinc-400'
               }`}
             >
               🎬 YouTube 影片連結
@@ -282,8 +282,8 @@ export function ImportDrawer({
               }}
               className={`rounded-xl py-2 transition ${
                 tab === 'json'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-stone-500'
+                  ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-stone-500 dark:text-zinc-400'
               }`}
             >
               進階：貼上 JSON
@@ -294,12 +294,12 @@ export function ImportDrawer({
         {tab === 'youtube' && onIngestYouTube ? (
           <div className="space-y-3">
             {quota && (
-              <div className="rounded-2xl bg-stone-50 px-3.5 py-2 text-[11px] font-medium text-stone-600">
+              <div className="rounded-2xl bg-stone-50 px-3.5 py-2 text-[11px] font-medium text-stone-600 dark:bg-zinc-950/70 dark:text-zinc-300">
                 <div className="flex items-center justify-between">
                   <span>本週剩餘額度：{weeklyRemaining} / {quota.weeklyLimit} 支</span>
                   <span>本月全站：{quota.monthlyVideos} / {quota.monthlyMaxVideos} 支</span>
                 </div>
-                <p className="mt-0.5 text-[10px] text-stone-400">
+                <p className="mt-0.5 text-[10px] text-stone-400 dark:text-zinc-500">
                   個人額度每週一 00:00（台北時間）自動重置
                 </p>
               </div>
@@ -308,7 +308,7 @@ export function ImportDrawer({
             {quota?.monthlyBlocked && (
               <div
                 role="alert"
-                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 本月全站影片轉卡額度已達上限，已自動暫停送出新請求並通知管理員，將於下月 1 日自動恢復。
               </div>
@@ -317,7 +317,7 @@ export function ImportDrawer({
             {!quota?.monthlyBlocked && weeklyRemaining !== null && weeklyRemaining <= 0 && (
               <div
                 role="alert"
-                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+                className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 你本週已用完 {quota?.weeklyLimit ?? 35} 支影片轉卡額度，將於下週一 00:00 自動重置。
               </div>
@@ -325,7 +325,7 @@ export function ImportDrawer({
 
             {/* Material Language Switcher */}
             <div>
-              <span className="mb-1 block text-xs font-semibold text-zinc-700">
+              <span className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                 教材語言
               </span>
               <div
@@ -339,8 +339,8 @@ export function ImportDrawer({
                   onClick={() => setLanguage('en')}
                   className={`rounded-xl border py-2 text-xs font-semibold transition ${
                     language === 'en'
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                   }`}
                 >
                   🇺🇸 英文教材
@@ -351,8 +351,8 @@ export function ImportDrawer({
                   onClick={() => setLanguage('ja')}
                   className={`rounded-xl border py-2 text-xs font-semibold transition ${
                     language === 'ja'
-                      ? 'border-zinc-900 bg-zinc-900 text-white'
-                      : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100'
+                      ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border-stone-200 bg-stone-50 text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
                   }`}
                 >
                   🇯🇵 日文教材
@@ -363,7 +363,7 @@ export function ImportDrawer({
             <div>
               <label
                 htmlFor="yt-url-input"
-                className="mb-1 block text-xs font-semibold text-zinc-700"
+                className="mb-1 block text-xs font-semibold text-zinc-700 dark:text-zinc-300"
               >
                 貼上 YouTube 影片連結
               </label>
@@ -373,7 +373,7 @@ export function ImportDrawer({
                 value={youtubeUrl}
                 onChange={(e) => setYoutubeUrl(e.target.value)}
                 placeholder="https://youtu.be/... 或 https://www.youtube.com/watch?v=..."
-                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white"
+                className="w-full rounded-2xl border border-stone-200 bg-stone-50 px-3.5 py-2.5 text-xs text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
               />
             </div>
 
@@ -381,7 +381,7 @@ export function ImportDrawer({
               <div>
                 <label
                   htmlFor="yt-count-select"
-                  className="mb-1 block text-[11px] font-semibold text-stone-600"
+                  className="mb-1 block text-[11px] font-semibold text-stone-600 dark:text-zinc-400"
                 >
                   產生字卡數
                 </label>
@@ -389,7 +389,7 @@ export function ImportDrawer({
                   id="yt-count-select"
                   value={cardCount}
                   onChange={(e) => setCardCount(Number(e.target.value))}
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-zinc-900 outline-none focus:border-zinc-900"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs font-medium text-zinc-900 outline-none focus:border-zinc-900 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-400"
                 >
                   <option value={15}>15 張（精華）</option>
                   <option value={20}>20 張（推薦）</option>
@@ -399,7 +399,7 @@ export function ImportDrawer({
               <div>
                 <label
                   htmlFor="yt-topic-input"
-                  className="mb-1 block text-[11px] font-semibold text-stone-600"
+                  className="mb-1 block text-[11px] font-semibold text-stone-600 dark:text-zinc-400"
                 >
                   主題標籤（選填）
                 </label>
@@ -409,7 +409,7 @@ export function ImportDrawer({
                   value={topicHint}
                   onChange={(e) => setTopicHint(e.target.value)}
                   placeholder="留空由 AI 自動分類"
-                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white"
+                  className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
                 />
               </div>
             </div>
@@ -418,7 +418,7 @@ export function ImportDrawer({
               <div>
                 <label
                   htmlFor="yt-transcript-input"
-                  className="mb-1 block text-xs font-semibold text-amber-800"
+                  className="mb-1 block text-xs font-semibold text-amber-800 dark:text-amber-300"
                 >
                   {language === 'ja'
                     ? '貼上日文逐字稿 / 學習筆記（推薦純文字，最多 30,000 字元）'
@@ -434,7 +434,7 @@ export function ImportDrawer({
                       ? '[00:15] 貼上你在 YouTube「顯示逐字稿」複製的日文內容或個人筆記...'
                       : '[00:15] 貼上你在 YouTube「顯示逐字稿」複製的英文內容或個人筆記...'
                   }
-                  className="w-full rounded-2xl border border-amber-200 bg-amber-50/40 p-3 text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white"
+                  className="w-full rounded-2xl border border-amber-200 bg-amber-50/40 p-3 text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white dark:border-amber-800/70 dark:bg-amber-950/30 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-amber-500 dark:focus:bg-zinc-900"
                 />
               </div>
             )}
@@ -443,7 +443,7 @@ export function ImportDrawer({
               <button
                 type="button"
                 onClick={() => setNeedManualTranscript(true)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-zinc-900"
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-stone-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
               >
                 <Sparkles className="h-3 w-3" />
                 貼上逐字稿（最合規・省 50 倍額度・推薦長影片）
@@ -451,18 +451,18 @@ export function ImportDrawer({
             )}
 
             {/* Opt-in Official Vertex AI Direct Video Mode + Hover/Tap Cost & Video Length Cap Warning */}
-            <div className="relative rounded-2xl border border-stone-200/90 bg-stone-50/90 px-3 py-2.5">
+            <div className="relative rounded-2xl border border-stone-200/90 bg-stone-50/90 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950/70">
               <div className="flex items-start justify-between gap-2">
-                <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-snug text-stone-700">
+                <label className="flex cursor-pointer items-start gap-2 text-[11px] leading-snug text-stone-700 dark:text-zinc-300">
                   <input
                     type="checkbox"
                     checked={allowDirectVideo}
                     onChange={(e) => setAllowDirectVideo(e.target.checked)}
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-zinc-900"
+                    className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-zinc-900 dark:accent-emerald-500"
                   />
                   <span>
                     未貼逐字稿時，允許 Vertex AI 官方直接分析公開影片
-                    <span className="ml-1 font-semibold text-amber-700">（耗費較高）</span>
+                    <span className="ml-1 font-semibold text-amber-700 dark:text-amber-400">（耗費較高）</span>
                   </span>
                 </label>
 
@@ -472,7 +472,7 @@ export function ImportDrawer({
                     aria-label="查看影片長度與月額度警示"
                     aria-expanded={showCostTooltip}
                     onClick={() => setShowCostTooltip((v) => !v)}
-                    className="inline-flex items-center gap-0.5 rounded-full bg-amber-100/90 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-200"
+                    className="inline-flex items-center gap-0.5 rounded-full bg-amber-100/90 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-200 dark:bg-amber-950/80 dark:text-amber-300 dark:hover:bg-amber-900/70"
                   >
                     <Info className="h-3 w-3" />
                     額度警示
@@ -482,7 +482,7 @@ export function ImportDrawer({
                     role="tooltip"
                     className={`${
                       showCostTooltip ? 'block' : 'hidden group-hover:block'
-                    } absolute right-0 bottom-full z-30 mb-2 w-72 rounded-2xl border border-amber-200 bg-zinc-900 p-3 text-[11px] leading-relaxed text-zinc-100 shadow-xl`}
+                    } absolute right-0 bottom-full z-30 mb-2 w-72 rounded-2xl border border-amber-200 bg-zinc-900 p-3 text-[11px] leading-relaxed text-zinc-100 shadow-xl dark:border-amber-700/70 dark:bg-zinc-950`}
                   >
                     <p className="mb-1.5 flex items-center gap-1 font-bold text-amber-300">
                       <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -512,7 +512,7 @@ export function ImportDrawer({
             {localError && (
               <div
                 role="alert"
-                className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700"
+                className="space-y-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-200"
               >
                 <p>{localError}</p>
                 {spendCapHit && (
@@ -522,7 +522,7 @@ export function ImportDrawer({
                       setTab('json');
                       setLocalError(null);
                     }}
-                    className="inline-flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-zinc-800"
+                    className="inline-flex items-center gap-1 rounded-full bg-zinc-900 px-3 py-1 text-[11px] font-bold text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
                   >
                     改用免費「貼上 JSON + Prompt 範本」→
                   </button>
@@ -534,7 +534,7 @@ export function ImportDrawer({
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex-1 rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+                className="flex-1 rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 取消
               </button>
@@ -542,7 +542,7 @@ export function ImportDrawer({
                 type="button"
                 disabled={submitting || !youtubeUrl.trim() || isQuotaBlocked}
                 onClick={() => void handleYouTubeSubmit()}
-                className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-45"
+                className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {submitting ? 'AI 萃取字卡中...' : '生成字卡'}
               </button>
@@ -551,19 +551,19 @@ export function ImportDrawer({
         ) : (
           <div className="space-y-3">
             {/* Zero-Cost External AI Prompt Helper */}
-            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3 space-y-2">
+            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3 space-y-2 dark:border-emerald-900/70 dark:bg-emerald-950/35">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-emerald-950">
+                <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
                   ✨ 免費零額度玩法：選統一標籤 → 複製 Prompt
                 </span>
-                <div className="flex items-center gap-1 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-emerald-200">
+                <div className="flex items-center gap-1 rounded-full bg-white p-0.5 text-[10px] font-bold ring-1 ring-emerald-200 dark:bg-zinc-900 dark:ring-emerald-800/70">
                   <button
                     type="button"
                     onClick={() => handleSelectLanguage('en')}
                     className={`rounded-full px-2 py-0.5 transition ${
                       language === 'en'
-                        ? 'bg-zinc-900 text-white'
-                        : 'text-stone-600'
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'text-stone-600 dark:text-zinc-400'
                     }`}
                   >
                     🇺🇸 EN
@@ -573,8 +573,8 @@ export function ImportDrawer({
                     onClick={() => handleSelectLanguage('ja')}
                     className={`rounded-full px-2 py-0.5 transition ${
                       language === 'ja'
-                        ? 'bg-zinc-900 text-white'
-                        : 'text-stone-600'
+                        ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                        : 'text-stone-600 dark:text-zinc-400'
                     }`}
                   >
                     🇯🇵 JA
@@ -584,7 +584,7 @@ export function ImportDrawer({
 
               {/* Unified Topic Tag Picker */}
               <div>
-                <p className="mb-1 text-[10px] font-semibold text-emerald-900/80">
+                <p className="mb-1 text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-300/90">
                   統一主題標籤（Prompt 會強制所有卡片只用這個 tag）
                 </p>
                 <div
@@ -600,8 +600,8 @@ export function ImportDrawer({
                       onClick={() => setPromptTopic(topic)}
                       className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
                         promptTopic === topic
-                          ? 'bg-zinc-900 text-white'
-                          : 'border border-emerald-200 bg-white text-emerald-950 hover:bg-emerald-100/60'
+                          ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                          : 'border border-emerald-200 bg-white text-emerald-950 hover:bg-emerald-100/60 dark:border-emerald-800/70 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-emerald-950/60'
                       }`}
                     >
                       {topic}
@@ -614,7 +614,7 @@ export function ImportDrawer({
                   value={promptTopic}
                   onChange={(e) => setPromptTopic(e.target.value)}
                   placeholder="或輸入自訂標籤（例：AI Engineering）"
-                  className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-900 outline-none focus:border-zinc-900"
+                  className="mt-1.5 w-full rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
                 />
               </div>
 
@@ -624,7 +624,7 @@ export function ImportDrawer({
                   value={youtubeUrl}
                   onChange={(e) => setYoutubeUrl(e.target.value)}
                   placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
-                  className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-900 outline-none focus:border-zinc-900"
+                  className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-1.5 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
                 />
                 <button
                   type="button"
@@ -651,14 +651,14 @@ export function ImportDrawer({
               onChange={(e) => setRawText(e.target.value)}
               rows={7}
               placeholder='貼上 JSON 陣列或 { "cards": [...] }...'
-              className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white"
+              className="w-full rounded-2xl border border-stone-200 bg-stone-50 p-3 font-mono text-xs text-zinc-800 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
             />
 
             <div className="flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setRawText(SAMPLE_JSON)}
-                className="text-xs font-semibold text-[#2B4C7E] hover:underline"
+                className="text-xs font-semibold text-[#2B4C7E] hover:underline dark:text-sky-400"
               >
                 填入範例格式
               </button>
@@ -667,7 +667,7 @@ export function ImportDrawer({
             {localError && (
               <div
                 role="alert"
-                className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+                className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-200"
               >
                 {localError}
               </div>
@@ -676,7 +676,7 @@ export function ImportDrawer({
             {importedCount !== null && (
               <div
                 role="status"
-                className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800"
+                className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-200"
               >
                 已成功匯入 {importedCount} 張卡片（請留意以下提示）：
               </div>
@@ -685,7 +685,7 @@ export function ImportDrawer({
             {warnings.length > 0 && (
               <div
                 role="note"
-                className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800"
+                className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200"
               >
                 {warnings.join(' ')}
               </div>
@@ -695,7 +695,7 @@ export function ImportDrawer({
               <button
                 type="button"
                 onClick={handleClose}
-                className="flex-1 rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100"
+                className="flex-1 rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 {importedCount !== null ? '完成關閉' : '取消'}
               </button>
@@ -703,7 +703,7 @@ export function ImportDrawer({
                 type="button"
                 disabled={submitting || !rawText.trim()}
                 onClick={() => void handleJsonSubmit()}
-                className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-45"
+                className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {submitting ? '匯入中...' : '確認匯入'}
               </button>

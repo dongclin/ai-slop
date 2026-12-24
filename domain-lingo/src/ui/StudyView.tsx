@@ -189,7 +189,7 @@ export function StudyView({
             type="button"
             onClick={onBack}
             aria-label="返回首頁"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-zinc-700 shadow-2xs transition hover:bg-stone-50 active:scale-95"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-zinc-700 shadow-2xs transition hover:bg-stone-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             <ArrowLeft className="h-5 w-5" />
           </button>
@@ -200,7 +200,7 @@ export function StudyView({
             disabled={!canUndo}
             aria-label="復原上一張"
             title="復原上一張"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50 active:scale-95 disabled:opacity-30"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-stone-200 bg-white text-stone-600 shadow-2xs transition hover:bg-stone-50 active:scale-95 disabled:opacity-30 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
           >
             <Undo2 className="h-4 w-4" />
           </button>
@@ -210,7 +210,7 @@ export function StudyView({
           <div
             role="group"
             aria-label="練習方式切換"
-            className="inline-flex rounded-full border border-stone-300/80 bg-stone-200/70 p-0.5 text-[11px] font-semibold"
+            className="inline-flex rounded-full border border-stone-300/80 bg-stone-200/70 p-0.5 text-[11px] font-semibold dark:border-zinc-800 dark:bg-zinc-900"
           >
             <button
               type="button"
@@ -218,8 +218,8 @@ export function StudyView({
               onClick={() => onToggleStudyMode('auto')}
               className={`rounded-full px-2.5 py-1 transition ${
                 studyMode === 'auto'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600'
+                  ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
               智慧
@@ -230,8 +230,8 @@ export function StudyView({
               onClick={() => onToggleStudyMode('swipe')}
               className={`rounded-full px-2.5 py-1 transition ${
                 studyMode === 'swipe'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600'
+                  ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
               滑卡
@@ -242,15 +242,15 @@ export function StudyView({
               onClick={() => onToggleStudyMode('quiz')}
               className={`rounded-full px-2.5 py-1 transition ${
                 studyMode === 'quiz'
-                  ? 'bg-white text-zinc-900 shadow-2xs'
-                  : 'text-zinc-600'
+                  ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                  : 'text-zinc-600 dark:text-zinc-400'
               }`}
             >
               選擇題
             </button>
           </div>
         ) : (
-          <p className="text-xs font-semibold text-stone-500">
+          <p className="text-xs font-semibold text-stone-500 dark:text-zinc-400">
             {completedCount} / {totalCount} 已完成
           </p>
         )}
@@ -260,13 +260,13 @@ export function StudyView({
 
       {/* Progress Row */}
       <div className="relative z-10 mb-3 flex items-center gap-2.5">
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200/90">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-stone-200/90 dark:bg-zinc-800">
           <div
-            className="h-full rounded-full bg-emerald-600 transition-all duration-300"
+            className="h-full rounded-full bg-emerald-600 transition-all duration-300 dark:bg-emerald-500"
             style={{ width: `${progressPct}%` }}
           />
         </div>
-        <span className="shrink-0 text-[11px] font-semibold text-stone-500">
+        <span className="shrink-0 text-[11px] font-semibold text-stone-500 dark:text-zinc-400">
           {completedCount}/{totalCount}
         </span>
       </div>
@@ -275,7 +275,7 @@ export function StudyView({
       {errorMessage && (
         <div
           role="alert"
-          className="relative z-10 mb-3 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800"
+          className="relative z-10 mb-3 rounded-2xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-relaxed text-red-800 dark:border-red-900/70 dark:bg-red-950/60 dark:text-red-200"
         >
           <p>{errorMessage}</p>
           {needsExternalSignInUrl && (
@@ -283,7 +283,7 @@ export function StudyView({
               href={needsExternalSignInUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-1.5 inline-flex items-center gap-1 font-bold text-red-900 underline"
+              className="mt-1.5 inline-flex items-center gap-1 font-bold text-red-900 underline dark:text-red-100"
             >
               Open in Browser to Sign In
               <ExternalLink className="h-3.5 w-3.5" />
@@ -296,7 +296,7 @@ export function StudyView({
       {undoToast && canUndo && (
         <div
           role="status"
-          className="relative z-10 mb-3 flex items-center justify-between rounded-2xl bg-zinc-900 px-3.5 py-2 text-xs text-white shadow-sm"
+          className="relative z-10 mb-3 flex items-center justify-between rounded-2xl bg-zinc-900 px-3.5 py-2 text-xs text-white shadow-sm dark:border dark:border-zinc-700 dark:bg-zinc-800"
         >
           <span>{undoToast}</span>
           <button
@@ -333,7 +333,7 @@ export function StudyView({
               {nextCard && (
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-3 top-3 -bottom-2 rounded-[28px] border border-stone-200/70 bg-stone-100/80 shadow-xs"
+                  className="pointer-events-none absolute inset-x-3 top-3 -bottom-2 rounded-[28px] border border-stone-200/70 bg-stone-100/80 shadow-xs dark:border-zinc-800/80 dark:bg-zinc-900/60"
                 />
               )}
               <SwipeCard
@@ -361,19 +361,19 @@ export function StudyView({
             </div>
           )
         ) : (
-          <div className="flex w-full flex-col items-center rounded-[28px] border border-stone-200 bg-white p-8 text-center shadow-sm">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
+          <div className="flex w-full flex-col items-center rounded-[28px] border border-stone-200 bg-white p-8 text-center shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400">
               <Sparkles className="h-7 w-7" />
             </div>
-            <h2 className="text-xl font-bold text-zinc-900">這輪刷完了！</h2>
-            <p className="mt-2 text-sm text-stone-600">
+            <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">這輪刷完了！</h2>
+            <p className="mt-2 text-sm text-stone-600 dark:text-zinc-400">
               已依據每張卡的熟練權重與趨勢更新下次派發方式與排程。
             </p>
             <div className="mt-6 flex w-full flex-col gap-2.5">
               <button
                 type="button"
                 onClick={onRestart}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98]"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <RotateCcw className="h-4 w-4" />
                 再刷一次這組卡包
@@ -381,7 +381,7 @@ export function StudyView({
               <button
                 type="button"
                 onClick={onBack}
-                className="inline-flex w-full items-center justify-center rounded-2xl border border-stone-200 bg-stone-50 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-stone-100"
+                className="inline-flex w-full items-center justify-center rounded-2xl border border-stone-200 bg-stone-50 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
                 回到主題首頁
               </button>
@@ -392,7 +392,7 @@ export function StudyView({
 
       {/* Whisper-light Gesture Cue (No Cluttered Bottom Buttons) */}
       {currentCard && !isQuizSurface && (
-        <footer className="relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400">
+        <footer className="relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400 dark:text-zinc-500">
           ← 相對不理解 · 點卡翻面 · 相對理解 →
         </footer>
       )}

@@ -1,4 +1,5 @@
 import type { User } from 'firebase/auth';
+import { formatClozeDisplay } from '../domain/cloze';
 import type {
   Card,
   CardLanguage,
@@ -8,6 +9,12 @@ import type {
   YouTubeIngestRequest,
   YouTubeIngestResponse,
 } from '../domain/types';
+import {
+  normalizeCardType,
+  normalizeStatus,
+  SAFE_ID_RE,
+  sanitizeExternalUrl,
+} from '../domain/validation';
 import type {
   CardRepository,
   ProgressRepository,
@@ -19,6 +26,70 @@ export function isSandboxMode(): boolean {
     (globalThis as { __DOMAIN_LINGO_SANDBOX__?: boolean })
       .__DOMAIN_LINGO_SANDBOX__
   );
+}
+
+function pickStr(obj: Record<string, unknown>, ...keys: string[]): string {
+  for (const key of keys) {
+    const val = obj[key];
+    if (typeof val === 'string' && val.trim()) return val.trim();
+  }
+  return '';
+}
+
+function parseInjectedSandboxCards(): Card[] | null {
+  const raw = (globalThis as { __DOMAIN_LINGO_INITIAL_CARDS__?: unknown })
+    .__DOMAIN_LINGO_INITIAL_CARDS__;
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+
+  const byId = new Map<string, Card>();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const id = pickStr(rec, 'id', 'cardId');
+    const scenarioZh = pickStr(rec, 'scenarioZh', 'scenario_zh');
+    const answerPhrase = pickStr(rec, 'answerPhrase', 'answer_phrase');
+    const fullSentenceEn = pickStr(rec, 'fullSentenceEn', 'full_sentence_en');
+    if (!id || !SAFE_ID_RE.test(id) || !scenarioZh || !answerPhrase || !fullSentenceEn) {
+      continue;
+    }
+    const endTimestamp = pickStr(rec, 'endTimestamp', 'end_timestamp');
+    const rawLang = pickStr(rec, 'language', 'lang').toLowerCase();
+    byId.set(id, {
+      id,
+      topic: pickStr(rec, 'topic') || 'General',
+      sourceTitle: pickStr(rec, 'sourceTitle', 'source_title') || 'Custom Deck',
+      sourceUrl: sanitizeExternalUrl(pickStr(rec, 'sourceUrl', 'source_url')),
+      timestamp: pickStr(rec, 'timestamp'),
+      ...(endTimestamp ? { endTimestamp } : {}),
+      scenarioZh,
+      clozeEn: formatClozeDisplay(
+        pickStr(rec, 'clozeEn', 'cloze_en'),
+        fullSentenceEn,
+        answerPhrase
+      ),
+      answerPhrase,
+      fullSentenceEn,
+      plainEn: pickStr(rec, 'plainEn', 'plain_en'),
+      nuanceZh: pickStr(rec, 'nuanceZh', 'nuance_zh'),
+      cardType: normalizeCardType(pickStr(rec, 'cardType', 'card_type')),
+      language: rawLang === 'ja' ? 'ja' : 'en',
+      status: normalizeStatus(pickStr(rec, 'status')),
+      createdAt:
+        pickStr(rec, 'createdAt', 'created_at') ||
+        new Date().toISOString().slice(0, 10),
+      origin: 'json_import',
+    });
+  }
+
+  return byId.size > 0 ? Array.from(byId.values()) : null;
+}
+
+export function resolveSandboxDefaultLanguage(): CardLanguage {
+  const custom = parseInjectedSandboxCards();
+  if (!custom) return 'en';
+  const hasEn = custom.some((c) => c.language !== 'ja');
+  const hasJa = custom.some((c) => c.language === 'ja');
+  return !hasEn && hasJa ? 'ja' : 'en';
 }
 
 export const SANDBOX_USER = {
@@ -189,7 +260,7 @@ export const SANDBOX_SEED_CARDS: Card[] = [
 ];
 
 export class SandboxCardRepository implements CardRepository {
-  private cards: Card[] = [...SANDBOX_SEED_CARDS];
+  private cards: Card[] = parseInjectedSandboxCards() ?? [...SANDBOX_SEED_CARDS];
 
   subscribeCards(
     _ownerId: string,
@@ -209,7 +280,9 @@ export class SandboxCardRepository implements CardRepository {
 
 export class SandboxProgressRepository implements ProgressRepository {
   private reviews = new Map<string, ReviewRecord>();
-  private bookmarks = new Set<string>(['sb-en-1', 'sb-ja-1']);
+  private bookmarks = new Set<string>(
+    parseInjectedSandboxCards() ? [] : ['sb-en-1', 'sb-ja-1']
+  );
   private prefs: UserPreferences = {
     ownerId: 'sandbox_user',
     displayMode: 'compact',

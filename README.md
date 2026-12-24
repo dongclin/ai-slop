@@ -6,7 +6,7 @@ A monorepo of standalone AI-assisted apps and tools. Each top-level directory is
 
 | App | Description | Stack | Version | Docs |
 |---|---|---|---|---|
-| [`domain-lingo`](./domain-lingo/) | Bilingual (EN / JA) spaced-repetition swipe PWA for learning spoken domain expressions from YouTube clips and transcripts. | React 19 · TypeScript · Tailwind v4 · Express · Firestore · Vertex AI | `v2.3.0` | [README](./domain-lingo/README.md) · [AGENTS.md](./domain-lingo/AGENTS.md) |
+| [`domain-lingo`](./domain-lingo/) | Bilingual (EN / JA) spaced-repetition swipe PWA for learning spoken domain expressions from YouTube clips and transcripts. | React 19 · TypeScript · Tailwind v4 · Express · Firestore · Vertex AI | `v2.4.0` | [README](./domain-lingo/README.md) · [AGENTS.md](./domain-lingo/AGENTS.md) |
 
 ## Repository Conventions
 

@@ -27,7 +27,8 @@ bun run prepush
 - **Two compliant import paths (no scraping)**:
   - **Free external AI**: Pick a topic tag, copy the formatted prompt into any LLM, and paste the JSON output.
   - **Cloud AI (Vertex AI)**: Paste a transcript (optional title lookup via official YouTube oEmbed) or opt in to Vertex AI's official public YouTube URL analysis with conservative pre-reserved budget limits.
-- **Material management**: Rename, archive (keeps cards, reviews, and bookmarks), restore, or delete sources.
+- **Material management & Light / Dark mode**: Rename, archive (keeps cards, reviews, and bookmarks), restore, or delete sources, plus one-click Light / Dark mode (follows OS `prefers-color-scheme`, saved in `localStorage`).
+- **No-webapp standalone deck skill**: Use [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (or `node scripts/build-sandbox.mjs --cards <cards.json> <output.html>`) to compile custom cards into a single offline HTML file without deploying a backend.
 
 ## Architecture
 
@@ -65,7 +66,8 @@ domain-lingo/
 ├── server.js          # Production Express entry point (Firebase Admin + ADC)
 ├── server/            # BFF composition root, middleware, routes, services, devServer & tests
 ├── src/               # React PWA: domain logic, SRS, quiz, TTS, API client, hooks, UI
-├── scripts/           # dev-local runner, dist hygiene check, optional single-file sandbox builder
+├── scripts/           # dev-local runner, dist hygiene check, standalone HTML deck builder
+├── skills/            # Portable AI agent skill (`domain-lingo-deck`) for no-webapp decks
 ├── firestore.rules    # Client deny-all security rules
 ├── AGENTS.md          # Engineering playbook, invariants, TDD & deploy SOP
 └── LICENSE            # MIT

@@ -3,7 +3,9 @@ import {
   BookMarked,
   ExternalLink,
   LogOut,
+  Moon,
   Sparkles,
+  Sun,
   X,
 } from 'lucide-react';
 import { lazy, Suspense, useState } from 'react';
@@ -16,6 +18,7 @@ import type {
   YouTubeIngestRequest,
   YouTubeIngestResponse,
 } from '../domain/types';
+import type { ThemeMode } from '../services/theme';
 import { GoogleAuthorizeButton } from './GoogleAuthorizeButton';
 import { CardBankSection } from './home/CardBankSection';
 import { HomeHeroCard } from './home/HomeHeroCard';
@@ -30,6 +33,8 @@ export function HomeView({
   isHydrating = false,
   accessDenied = false,
   quota = null,
+  theme = 'light',
+  onToggleTheme,
   displayMode,
   activeLanguage = 'en',
   topicSummaries,
@@ -74,6 +79,8 @@ export function HomeView({
   isHydrating?: boolean;
   accessDenied?: boolean;
   quota?: IngestQuotaStatus | null;
+  theme?: ThemeMode;
+  onToggleTheme?: () => void;
   displayMode: DisplayMode;
   activeLanguage?: CardLanguage;
   topicSummaries: TopicSummary[];
@@ -122,32 +129,49 @@ export function HomeView({
       <header className="flex items-center justify-between gap-2 pb-5">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="whitespace-nowrap text-2xl font-extrabold tracking-tight text-zinc-900">
+            <h1 className="whitespace-nowrap text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
               Domain Lingo
             </h1>
-            <span className="shrink-0 rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600">
-              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.2.0'}
+            <span className="shrink-0 rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">
+              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.4.0'}
             </span>
             {typeof window !== 'undefined' &&
               window.location.hostname.startsWith('preview---') && (
-                <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300/80">
+                <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300/80 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40">
                   preview
                 </span>
               )}
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onToggleTheme && (
+            <button
+              type="button"
+              aria-label={theme === 'dark' ? '切換為淺色模式' : '切換為深色模式'}
+              aria-pressed={theme === 'dark'}
+              title={theme === 'dark' ? '切換淺色模式' : '切換深色模式'}
+              onClick={onToggleTheme}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-stone-200 bg-white text-zinc-700 shadow-2xs transition hover:bg-stone-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-amber-300 dark:hover:bg-zinc-800"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
           <button
             type="button"
             aria-label="單字本"
             title="單字本"
             onClick={onOpenVocabBook}
-            className="relative inline-flex h-9 items-center justify-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 text-xs font-semibold text-zinc-800 shadow-2xs transition hover:bg-stone-50 active:scale-95"
+            className="relative inline-flex h-9 items-center justify-center gap-1 rounded-full border border-stone-200 bg-white px-2.5 text-xs font-semibold text-zinc-800 shadow-2xs transition hover:bg-stone-50 active:scale-95 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
           >
             <BookMarked className="h-4 w-4 text-amber-500" />
             {bookmarkedCount > 0 && (
-              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+              <span className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
                 {bookmarkedCount}
               </span>
             )}
@@ -158,9 +182,9 @@ export function HomeView({
               type="button"
               onClick={onSignOut}
               title={`已登入 ${userEmail}`}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs hover:bg-stone-50"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-stone-200 bg-white px-3 text-xs font-medium text-stone-600 shadow-2xs hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
-              <span className="max-w-[84px] truncate">{userEmail.split('@')[0]}</span>
+              <span className="max-w-[72px] truncate">{userEmail.split('@')[0]}</span>
               <LogOut className="h-3.5 w-3.5 shrink-0" />
             </button>
           ) : (
@@ -173,10 +197,10 @@ export function HomeView({
       {updateAvailable && onApplyUpdate && (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-900"
+          className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-sky-200 bg-sky-50 px-3.5 py-2.5 text-xs font-medium text-sky-900 dark:border-sky-500/30 dark:bg-sky-950/60 dark:text-sky-200"
         >
           <span className="inline-flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-sky-600" />
+            <Sparkles className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
             有新版本已就緒
           </span>
           <button
@@ -193,12 +217,12 @@ export function HomeView({
       {quota?.monthlyBlocked && (
         <div
           role="alert"
-          className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950"
+          className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
         >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
             <p className="font-bold">本月 AI 影片生成額度已達上限</p>
-            <p className="mt-0.5 text-amber-800">
+            <p className="mt-0.5 text-amber-800 dark:text-amber-300/90">
               本月已達 {quota.monthlyVideos}/{quota.monthlyMaxVideos}{' '}
               支影片或預算上限，系統已自動停止新的 YouTube 轉卡請求。既有字卡與複習功能仍可正常使用。
             </p>
@@ -210,7 +234,7 @@ export function HomeView({
       {errorMessage && (
         <div
           role="alert"
-          className="mb-4 flex items-start justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-800"
+          className="mb-4 flex items-start justify-between gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs leading-relaxed text-red-800 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-200"
         >
           <div>
             <p>{errorMessage}</p>
@@ -219,7 +243,7 @@ export function HomeView({
                 href={needsExternalSignInUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1 font-bold text-red-900 underline"
+                className="mt-2 inline-flex items-center gap-1 font-bold text-red-900 underline dark:text-red-100"
               >
                 Open in Browser to Sign In
                 <ExternalLink className="h-3.5 w-3.5" />
@@ -231,7 +255,7 @@ export function HomeView({
               type="button"
               aria-label="關閉訊息"
               onClick={onClearMessages}
-              className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100"
+              className="shrink-0 rounded-full p-0.5 text-red-500 hover:bg-red-100 dark:text-red-300 dark:hover:bg-red-900/50"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -242,7 +266,7 @@ export function HomeView({
       {statusMessage && (
         <div
           role="status"
-          className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800"
+          className="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-200"
         >
           <span>{statusMessage}</span>
           {onClearMessages && (
@@ -250,7 +274,7 @@ export function HomeView({
               type="button"
               aria-label="關閉訊息"
               onClick={onClearMessages}
-              className="shrink-0 rounded-full p-0.5 text-emerald-600 hover:bg-emerald-100"
+              className="shrink-0 rounded-full p-0.5 text-emerald-600 hover:bg-emerald-100 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -264,7 +288,7 @@ export function HomeView({
           <div
             role="group"
             aria-label="教材語言切換"
-            className="grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-200/75 p-1 text-xs font-semibold"
+            className="grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-200/75 p-1 text-xs font-semibold dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
           >
             {(
               [
@@ -279,8 +303,8 @@ export function HomeView({
                 onClick={() => onSelectLanguage(opt.value)}
                 className={`rounded-xl py-2 transition ${
                   activeLanguage === opt.value
-                    ? 'bg-white text-zinc-900 shadow-2xs'
-                    : 'text-stone-600 hover:text-zinc-900'
+                    ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
+                    : 'text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
                 }`}
               >
                 {opt.label}
@@ -319,10 +343,10 @@ export function HomeView({
       {totalActiveCount > 0 && (
         <section className="mt-5">
           <div className="mb-2.5 flex items-center justify-between">
-            <h2 className="text-xs font-bold tracking-wider text-stone-500 uppercase">
+            <h2 className="text-xs font-bold tracking-wider text-stone-500 uppercase dark:text-zinc-400">
               領域主題
             </h2>
-            <span className="text-xs text-stone-400">共 {totalActiveCount} 張</span>
+            <span className="text-xs text-stone-400 dark:text-zinc-500">共 {totalActiveCount} 張</span>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -334,8 +358,8 @@ export function HomeView({
               }}
               className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                 activeTopic === 'ALL'
-                  ? 'bg-zinc-900 text-white'
-                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
               }`}
             >
               全部領域
@@ -351,16 +375,16 @@ export function HomeView({
                 }}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                   activeTopic === item.topic
-                    ? 'bg-zinc-900 text-white'
-                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50'
+                    ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                    : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
                 }`}
               >
                 <span>{item.topic}</span>
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] ${
                     activeTopic === item.topic
-                      ? 'bg-zinc-700 text-zinc-100'
-                      : 'bg-stone-100 text-stone-500'
+                      ? 'bg-zinc-700 text-zinc-100 dark:bg-zinc-300 dark:text-zinc-900'
+                      : 'bg-stone-100 text-stone-500 dark:bg-zinc-800 dark:text-zinc-400'
                   }`}
                 >
                   {item.dueCount}
@@ -396,7 +420,7 @@ export function HomeView({
       />
 
       {/* YouTube Embedded Player & Study Compliance Disclosure */}
-      <footer className="mt-6 border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400">
+      <footer className="mt-6 border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400 dark:border-zinc-800 dark:text-zinc-500">
         <p>
           影片片段透過 YouTube 隱私強化播放器內嵌，僅供個人語言學習筆記使用，請尊重原創作者著作權。
         </p>
@@ -405,7 +429,7 @@ export function HomeView({
             href="https://www.youtube.com/t/terms"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-stone-600"
+            className="underline hover:text-stone-600 dark:hover:text-zinc-300"
           >
             YouTube 服務條款
           </a>
@@ -414,7 +438,7 @@ export function HomeView({
             href="https://policies.google.com/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline hover:text-stone-600"
+            className="underline hover:text-stone-600 dark:hover:text-zinc-300"
           >
             Google 隱私權政策
           </a>
