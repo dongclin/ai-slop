@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import type {
   Card,
   DisplayMode,
-  IngestQuotaStatus,
   ReviewRecord,
 } from '../../domain/types';
 import { ApiError, zeroTrustApi } from '../../services/apiClient';
@@ -23,7 +22,6 @@ import {
 import type { CardRepository, ProgressRepository } from '../../storage/interface';
 import {
   isSandboxMode,
-  SANDBOX_INITIAL_QUOTA,
   SANDBOX_USER,
 } from '../../storage/sandboxRepo';
 import { formatUserError } from './helpers';
@@ -35,7 +33,6 @@ export function useAuthBootstrap({
   onApplyCards,
   onApplyReviews,
   onApplyBookmarks,
-  onApplyQuota,
   onApplyPreferences,
   onSetNowTick,
   setStatusMessage,
@@ -47,7 +44,6 @@ export function useAuthBootstrap({
   onApplyCards: (cards: Card[]) => void;
   onApplyReviews: (reviews: Map<string, ReviewRecord>) => void;
   onApplyBookmarks: (bookmarkedIds: Set<string>) => void;
-  onApplyQuota: (quota: IngestQuotaStatus | null) => void;
   onApplyPreferences: (prefs: {
     displayMode: DisplayMode;
     speechRate: number;
@@ -91,7 +87,6 @@ export function useAuthBootstrap({
     if (isSandboxMode()) {
       setUser(SANDBOX_USER);
       setAuthReady(true);
-      onApplyQuota(SANDBOX_INITIAL_QUOTA);
       const unsubs = [
         cardRepo.subscribeCards(SANDBOX_USER.uid, onApplyCards, () => {}),
         progressRepo.subscribeReviews(SANDBOX_USER.uid, onApplyReviews, () => {}),
@@ -188,7 +183,6 @@ export function useAuthBootstrap({
           for (const r of data.reviews) revMap.set(r.cardId, r);
           onApplyReviews(revMap);
           onApplyBookmarks(new Set(data.bookmarkedIds));
-          onApplyQuota(data.quota);
           if (data.preferences) {
             onApplyPreferences({
               displayMode: data.preferences.displayMode,
@@ -228,7 +222,6 @@ export function useAuthBootstrap({
     onApplyCards,
     onApplyReviews,
     onApplyBookmarks,
-    onApplyQuota,
     onApplyPreferences,
     setErrorMessage,
   ]);

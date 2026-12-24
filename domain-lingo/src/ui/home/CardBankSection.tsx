@@ -1,13 +1,11 @@
 import { Download, ExternalLink, Link2, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
-import type { IngestQuotaStatus } from '../../domain/types';
 
 export function CardBankSection({
   spreadsheetId,
   spreadsheetUrl,
   lastSyncedAt,
   syncing,
-  quota,
   onSaveSpreadsheetId,
   onSyncSheets,
   onExportBackup,
@@ -17,7 +15,6 @@ export function CardBankSection({
   spreadsheetUrl: string | null;
   lastSyncedAt: number | null;
   syncing: boolean;
-  quota: IngestQuotaStatus | null;
   onSaveSpreadsheetId?: (rawUrlOrId: string) => Promise<boolean>;
   onSyncSheets?: () => void;
   onExportBackup?: () => void;
@@ -134,19 +131,6 @@ export function CardBankSection({
           新增教材
         </button>
       </div>
-
-      {quota && (
-        <div className="mt-3 flex items-center justify-between rounded-xl bg-stone-50 px-3 py-2 text-[11px] font-medium text-stone-500 dark:bg-zinc-950/60 dark:text-zinc-400">
-          <span>
-            本週影片額度：剩餘{' '}
-            <strong className="text-zinc-800 dark:text-zinc-100">
-              {Math.max(quota.weeklyLimit - quota.weeklyUsed, 0)} / {quota.weeklyLimit}
-            </strong>{' '}
-            支
-          </span>
-          <span className="text-[10px] text-stone-400 dark:text-zinc-500">每週一重置</span>
-        </div>
-      )}
 
       {lastSyncedAt && (
         <p className="mt-2.5 text-center text-[11px] text-stone-400 dark:text-zinc-500">

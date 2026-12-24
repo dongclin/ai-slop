@@ -1,6 +1,6 @@
 {
   "name": "domain-lingo-pwa",
-  "version": "2.5.0",
+  "version": "2.6.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -20,8 +20,7 @@
   "dependencies": {
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
-    "firebase-admin": "^13.0.2",
-    "google-auth-library": "^9.15.1"
+    "firebase-admin": "^13.0.2"
   },
   "devDependencies": {
     "@firebase/eslint-plugin-security-rules": "0.0.2",

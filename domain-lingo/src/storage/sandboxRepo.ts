@@ -2,12 +2,8 @@ import type { User } from 'firebase/auth';
 import { formatClozeDisplay } from '../domain/cloze';
 import type {
   Card,
-  CardLanguage,
-  IngestQuotaStatus,
   ReviewRecord,
   UserPreferences,
-  YouTubeIngestRequest,
-  YouTubeIngestResponse,
 } from '../domain/types';
 import {
   normalizeCardType,
@@ -102,29 +98,11 @@ function parseInjectedSandboxCards(): Card[] | null {
   return normalizeRawCards(raw, isLocalPlayerMode());
 }
 
-export function resolveSandboxDefaultLanguage(): CardLanguage {
-  const custom = parseInjectedSandboxCards();
-  if (!custom) return 'en';
-  const hasEn = custom.some((c) => c.language !== 'ja');
-  const hasJa = custom.some((c) => c.language === 'ja');
-  return !hasEn && hasJa ? 'ja' : 'en';
-}
-
 export const SANDBOX_USER = {
   uid: 'sandbox_user',
   email: 'sandbox@domain-lingo.local',
   displayName: 'Sandbox Tester',
 } as unknown as User;
-
-export const SANDBOX_INITIAL_QUOTA: IngestQuotaStatus = {
-  weeklyUsed: 2,
-  weeklyLimit: 35,
-  monthlyVideos: 4,
-  monthlyMaxVideos: 50,
-  monthlyUsd: 0.18,
-  monthlyMaxUsd: 2.0,
-  monthlyBlocked: false,
-};
 
 export const SANDBOX_SEED_CARDS: Card[] = [
   {
@@ -203,78 +181,6 @@ export const SANDBOX_SEED_CARDS: Card[] = [
     createdAt: '2026-12-24',
     origin: 'seed',
   },
-  {
-    id: 'sb-ja-1',
-    topic: '日常口語',
-    language: 'ja',
-    sourceTitle: '範例教材 · 日常表達',
-    sourceUrl: '',
-    timestamp: '',
-    scenarioZh: '表達「就算心裡還帶著猶豫，依然選擇繼續往前嘗試」',
-    clozeEn: '____ことで、初めて見える景色がある。',
-    answerPhrase: '迷いながらも前へ進む',
-    fullSentenceEn: '迷いながらも前へ進むことで、初めて見える景色がある。',
-    plainEn: 'まよいながらも まえへ すすむ｜まよっても すすむ',
-    nuanceZh: '「〜ながらも」帶有「雖然處於某狀態，卻仍…」的逆接語感，比單純用「けど」更有韻味。',
-    cardType: 'frame',
-    status: 'active',
-    createdAt: '2026-12-24',
-    origin: 'seed',
-  },
-  {
-    id: 'sb-ja-2',
-    topic: '日常口語',
-    language: 'ja',
-    sourceTitle: '範例教材 · 日常表達',
-    sourceUrl: '',
-    timestamp: '',
-    scenarioZh: '形容「把重要的提醒好好記在心裡、不忘記」',
-    clozeEn: '今日の学びをしっかり____。',
-    answerPhrase: '胸に刻む',
-    fullSentenceEn: '今日の学びをしっかり胸に刻む。',
-    plainEn: 'むねに きざむ｜わすれない',
-    nuanceZh: '直譯「刻在胸口」，是日文表達「銘記在心、深印腦海」最地道的高頻慣用語。',
-    cardType: 'metaphor',
-    status: 'active',
-    createdAt: '2026-12-24',
-    origin: 'seed',
-  },
-  {
-    id: 'sb-ja-3',
-    topic: '日常口語',
-    language: 'ja',
-    sourceTitle: '範例教材 · 日常表達',
-    sourceUrl: '',
-    timestamp: '',
-    scenarioZh: '表達「不知不覺間，時間已經過去了」',
-    clozeEn: '____、もうこんな時間になっていた。',
-    answerPhrase: '気づけば',
-    fullSentenceEn: '気づけば、もうこんな時間になっていた。',
-    plainEn: 'きづけば｜いつのまにか',
-    nuanceZh: '口語與敘事都極常用的開場轉折，「回過神來才發現…」，語氣非常自然流暢。',
-    cardType: 'term',
-    status: 'active',
-    createdAt: '2026-12-24',
-    origin: 'seed',
-  },
-  {
-    id: 'sb-ja-4',
-    topic: '商務日文',
-    language: 'ja',
-    sourceTitle: '範例教材 · 商務溝通',
-    sourceUrl: '',
-    timestamp: '',
-    scenarioZh: '開會時委婉地說「這點我們先確認一下，稍後再回覆您」',
-    clozeEn: 'そちらの件につきましては、____ご連絡いたします。',
-    answerPhrase: '確認の上',
-    fullSentenceEn: 'そちらの件につきましては、確認の上ご連絡いたします。',
-    plainEn: 'かくにんの うえ｜かくにんしてから',
-    nuanceZh: '日本職場書信與會議高頻句型，「〜の上（で）」表示「在完成某動作之後再進行下一步」。',
-    cardType: 'frame',
-    status: 'active',
-    createdAt: '2026-12-24',
-    origin: 'seed',
-  },
 ];
 
 export class SandboxCardRepository implements CardRepository {
@@ -305,7 +211,7 @@ export class SandboxCardRepository implements CardRepository {
 export class SandboxProgressRepository implements ProgressRepository {
   private reviews = new Map<string, ReviewRecord>();
   private bookmarks = new Set<string>(
-    parseInjectedSandboxCards() ? [] : ['sb-en-1', 'sb-ja-1']
+    parseInjectedSandboxCards() ? [] : ['sb-en-1']
   );
   private prefs: UserPreferences = {
     ownerId: 'sandbox_user',
@@ -359,67 +265,4 @@ export class SandboxProgressRepository implements ProgressRepository {
   async savePreferences(_ownerId: string, prefs: UserPreferences): Promise<void> {
     this.prefs = { ...prefs };
   }
-}
-
-export function buildSandboxYouTubeResponse(
-  payload: YouTubeIngestRequest,
-  currentQuota: IngestQuotaStatus | null
-): YouTubeIngestResponse {
-  const lang: CardLanguage = payload.language === 'ja' ? 'ja' : 'en';
-  const topic = payload.topicHint?.trim() || (lang === 'ja' ? '沙盒日文教材' : 'Sandbox Demo');
-  const sourceTitle =
-    lang === 'ja' ? '沙盒模擬匯入 · 日文影片' : 'Sandbox Mock Import · YouTube';
-  const stamp = Date.now().toString(36);
-  const sampleCard: Card =
-    lang === 'ja'
-      ? {
-          id: `sb-mock-${stamp}`,
-          topic,
-          language: 'ja',
-          sourceTitle,
-          sourceUrl: payload.youtubeUrl || '',
-          timestamp: '00:30',
-          scenarioZh: '沙盒模擬匯入的日文表達範例',
-          clozeEn: 'まずは小さなプロトタイプで____みよう。',
-          answerPhrase: '試して',
-          fullSentenceEn: 'まずは小さなプロトタイプで試してみよう。',
-          plainEn: 'ためして',
-          nuanceZh: '沙盒模式下不會真正呼叫 Vertex AI 或消耗額度。',
-          cardType: 'frame',
-          status: 'active',
-          createdAt: new Date().toISOString().slice(0, 10),
-          origin: 'seed',
-        }
-      : {
-          id: `sb-mock-${stamp}`,
-          topic,
-          language: 'en',
-          sourceTitle,
-          sourceUrl: payload.youtubeUrl || '',
-          timestamp: '01:00',
-          scenarioZh: '沙盒模擬匯入的英文表達範例',
-          clozeEn: 'We verify every UI change in a ____ before deploying.',
-          answerPhrase: 'local sandbox',
-          fullSentenceEn:
-            'We verify every UI change in a local sandbox before deploying.',
-          plainEn: 'safe test preview',
-          nuanceZh: '沙盒模式下不會呼叫正式後端或消耗 AI 額度。',
-          cardType: 'term',
-          status: 'active',
-          createdAt: new Date().toISOString().slice(0, 10),
-          origin: 'seed',
-        };
-
-  const baseQuota = currentQuota ?? SANDBOX_INITIAL_QUOTA;
-  return {
-    language: lang,
-    topic,
-    sourceTitle,
-    count: 1,
-    cards: [sampleCard],
-    quota: {
-      ...baseQuota,
-      weeklyUsed: baseQuota.weeklyUsed + 1,
-    },
-  };
 }

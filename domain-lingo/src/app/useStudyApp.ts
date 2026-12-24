@@ -1,17 +1,11 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type {
   Card,
-  CardLanguage,
   DisplayMode,
-  IngestQuotaStatus,
   ReviewRecord,
   StudyMode,
 } from '../domain/types';
 import { isWorkspaceAuthConfigured } from '../services/googleAuth';
-import {
-  isSandboxMode,
-  resolveSandboxDefaultLanguage,
-} from '../storage/sandboxRepo';
 import { getAppContainer } from './container';
 import { formatUserError, type UndoSnapshot } from './hooks/helpers';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
@@ -28,16 +22,12 @@ export function useStudyApp() {
   const [cards, setCards] = useState<Card[]>([]);
   const [reviews, setReviews] = useState<Map<string, ReviewRecord>>(new Map());
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
-  const [quota, setQuota] = useState<IngestQuotaStatus | null>(null);
   const [displayMode, setDisplayMode] = useState<DisplayMode>('compact');
   const [studyMode, setStudyMode] = useState<StudyMode>('auto');
   const [speechRate, setSpeechRate] = useState<number>(1.0);
   const [spreadsheetId, setSpreadsheetId] = useState<string>('');
   const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null);
 
-  const [activeLanguage, setActiveLanguage] = useState<CardLanguage>(() =>
-    isSandboxMode() ? resolveSandboxDefaultLanguage() : 'en'
-  );
   const [activeTopic, setActiveTopic] = useState<string>('ALL');
   const [activeSource, setActiveSource] = useState<string>('ALL');
   const [sessionLimit, setSessionLimit] = useState<number>(20);
@@ -53,7 +43,6 @@ export function useStudyApp() {
     setCards([]);
     setReviews(new Map());
     setBookmarkedIds(new Set());
-    setQuota(null);
     setSpreadsheetId('');
     setLastSyncedAt(null);
     setActiveTopic('ALL');
@@ -86,7 +75,6 @@ export function useStudyApp() {
     onApplyCards: setCards,
     onApplyReviews: setReviews,
     onApplyBookmarks: setBookmarkedIds,
-    onApplyQuota: setQuota,
     onApplyPreferences: handleApplyPreferences,
     onSetNowTick: setNowTick,
     setStatusMessage,
@@ -96,7 +84,6 @@ export function useStudyApp() {
   const selectors = useDeckSelectors({
     cards,
     reviews,
-    activeLanguage,
     activeTopic,
     activeSource,
     nowTick,
@@ -147,14 +134,10 @@ export function useStudyApp() {
 
   const sourceActions = useSourceActions({
     ensureSignedIn: authState.ensureSignedIn,
-    quota,
     activeSource,
     setCards,
     setReviews,
     setBookmarkedIds,
-    setQuota,
-    setActiveLanguage,
-    setActiveTopic,
     setActiveSource,
     setStatusMessage,
     setErrorMessage,
@@ -177,15 +160,12 @@ export function useStudyApp() {
     cards,
     reviews,
     bookmarkedIds,
-    quota,
     displayMode,
     studyMode,
     setStudyMode,
     speechRate,
     spreadsheetId,
     lastSyncedAt,
-    activeLanguage,
-    setActiveLanguage,
     activeTopic,
     setActiveTopic,
     activeSource,

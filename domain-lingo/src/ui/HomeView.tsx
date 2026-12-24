@@ -1,5 +1,4 @@
 import {
-  AlertTriangle,
   BookMarked,
   Download,
   ExternalLink,
@@ -14,11 +13,8 @@ import { lazy, Suspense, useState } from 'react';
 import type {
   CardLanguage,
   DisplayMode,
-  IngestQuotaStatus,
   StudyMode,
   TopicSummary,
-  YouTubeIngestRequest,
-  YouTubeIngestResponse,
 } from '../domain/types';
 import type { ThemeMode } from '../services/theme';
 import { GoogleAuthorizeButton } from './GoogleAuthorizeButton';
@@ -35,11 +31,9 @@ export function HomeView({
   localPlayerMode = false,
   isHydrating = false,
   accessDenied = false,
-  quota = null,
   theme = 'light',
   onToggleTheme,
   displayMode,
-  activeLanguage = 'en',
   topicSummaries,
   sourceTitles,
   sourceMetadata,
@@ -48,7 +42,6 @@ export function HomeView({
   activeSource,
   dueCount,
   totalActiveCount,
-  hasAnyCards = false,
   bookmarkedCount,
   sessionLimit,
   spreadsheetId = '',
@@ -61,7 +54,6 @@ export function HomeView({
   updateAvailable = false,
   onApplyUpdate,
   onClearMessages,
-  onSelectLanguage,
   onSelectTopic,
   onSelectSource,
   onChangeSessionLimit,
@@ -72,7 +64,6 @@ export function HomeView({
   onSyncSheets,
   onExportBackup,
   onImportPack,
-  onIngestYouTube,
   onArchiveSource,
   onDeleteSource,
   onRenameSource,
@@ -83,11 +74,9 @@ export function HomeView({
   localPlayerMode?: boolean;
   isHydrating?: boolean;
   accessDenied?: boolean;
-  quota?: IngestQuotaStatus | null;
   theme?: ThemeMode;
   onToggleTheme?: () => void;
   displayMode: DisplayMode;
-  activeLanguage?: CardLanguage;
   topicSummaries: TopicSummary[];
   sourceTitles: string[];
   sourceMetadata?: Map<string, { count: number; language: CardLanguage }>;
@@ -96,7 +85,6 @@ export function HomeView({
   activeSource: string;
   dueCount: number;
   totalActiveCount: number;
-  hasAnyCards?: boolean;
   bookmarkedCount: number;
   sessionLimit: number;
   spreadsheetId?: string;
@@ -109,7 +97,6 @@ export function HomeView({
   updateAvailable?: boolean;
   onApplyUpdate?: () => void;
   onClearMessages?: () => void;
-  onSelectLanguage?: (lang: CardLanguage) => void;
   onSelectTopic: (topic: string) => void;
   onSelectSource: (source: string) => void;
   onChangeSessionLimit: (limit: number) => void;
@@ -120,7 +107,6 @@ export function HomeView({
   onSyncSheets?: () => void;
   onExportBackup?: () => void;
   onImportPack: (raw: string) => Promise<{ count: number; warnings: string[] }>;
-  onIngestYouTube?: (req: YouTubeIngestRequest) => Promise<YouTubeIngestResponse>;
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
   onDeleteSource?: (sourceTitle: string) => void;
   onRenameSource?: (oldTitle: string, newTitle: string) => Promise<boolean>;
@@ -138,14 +124,6 @@ export function HomeView({
             <h1 className="whitespace-nowrap text-2xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100">
               Domain Lingo
             </h1>
-            <span className="shrink-0 rounded-full bg-stone-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-stone-600 dark:bg-zinc-800 dark:text-zinc-400">
-              v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.5.0'}
-            </span>
-            {localPlayerMode && (
-              <span className="shrink-0 rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">
-                local
-              </span>
-            )}
             {typeof window !== 'undefined' &&
               window.location.hostname.startsWith('preview---') && (
                 <span className="shrink-0 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-300/80 dark:bg-amber-500/20 dark:text-amber-300 dark:ring-amber-500/40">
@@ -162,10 +140,10 @@ export function HomeView({
               aria-label="新增教材"
               title="新增教材"
               onClick={() => setImportOpen(true)}
-              className="inline-flex h-9 items-center justify-center gap-1 rounded-full bg-zinc-900 px-3 text-xs font-bold text-white shadow-2xs transition hover:bg-zinc-800 active:scale-95 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-zinc-900 px-4 text-xs font-bold text-white shadow-2xs transition hover:bg-zinc-800 active:scale-95 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>新增</span>
+              <Plus className="h-4 w-4" />
+              <span>新增教材</span>
             </button>
           )}
 
@@ -238,23 +216,6 @@ export function HomeView({
         </div>
       )}
 
-      {/* Monthly Quota Hard-Stop Alert */}
-      {quota?.monthlyBlocked && (
-        <div
-          role="alert"
-          className="mb-4 flex items-start gap-2 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
-        >
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-          <div>
-            <p className="font-bold">本月 AI 影片生成額度已達上限</p>
-            <p className="mt-0.5 text-amber-800 dark:text-amber-300/90">
-              本月已達 {quota.monthlyVideos}/{quota.monthlyMaxVideos}{' '}
-              支影片或預算上限，系統已自動停止新的 YouTube 轉卡請求。既有字卡與複習功能仍可正常使用。
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Alerts */}
       {errorMessage && (
         <div
@@ -307,45 +268,11 @@ export function HomeView({
         </div>
       )}
 
-      {/* 2-Way Language Workspace Switcher */}
-      {(userEmail || localPlayerMode) && !accessDenied && onSelectLanguage && (
-        <section className="mb-4">
-          <div
-            role="group"
-            aria-label="教材語言切換"
-            className="grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-200/75 p-1 text-xs font-semibold dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
-          >
-            {(
-              [
-                { value: 'en', label: '🇺🇸 英文教材' },
-                { value: 'ja', label: '🇯🇵 日文教材' },
-              ] as const
-            ).map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={activeLanguage === opt.value}
-                onClick={() => onSelectLanguage(opt.value)}
-                className={`rounded-xl py-2 transition ${
-                  activeLanguage === opt.value
-                    ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
-                    : 'text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
       {/* Hero Study Card / Empty State */}
       <HomeHeroCard
         userEmail={localPlayerMode ? 'local-player' : userEmail}
         isHydrating={isHydrating}
         accessDenied={accessDenied}
-        hasAnyCards={hasAnyCards}
-        activeLanguage={activeLanguage}
         activeTopic={activeTopic}
         activeSource={activeSource}
         dueCount={dueCount}
@@ -432,14 +359,13 @@ export function HomeView({
         onRenameSource={onRenameSource}
       />
 
-      {/* Card Bank Management & Weekly Quota Hint (Cloud Run / Sheets mode only) */}
+      {/* Card Bank Management (Cloud Run / Sheets mode only) */}
       {!localPlayerMode && (
         <CardBankSection
           spreadsheetId={spreadsheetId}
           spreadsheetUrl={spreadsheetUrl}
           lastSyncedAt={lastSyncedAt}
           syncing={syncing}
-          quota={quota}
           onSaveSpreadsheetId={onSaveSpreadsheetId}
           onSyncSheets={onSyncSheets}
           onOpenImport={() => setImportOpen(true)}
@@ -488,18 +414,19 @@ export function HomeView({
             Google 隱私權政策
           </a>
         </p>
+        <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.6.0'}
+          {localPlayerMode ? ' · Local' : ''}
+        </p>
       </footer>
 
       {importOpen && (
         <Suspense fallback={null}>
           <ImportDrawer
             open={importOpen}
-            quota={quota}
-            defaultLanguage={activeLanguage === 'ja' ? 'ja' : 'en'}
             existingTopics={topicSummaries.map((t) => t.topic)}
             onClose={() => setImportOpen(false)}
             onImport={onImportPack}
-            onIngestYouTube={onIngestYouTube}
           />
         </Suspense>
       )}

@@ -5,7 +5,7 @@
  * - Proves contributors can run and verify the real Express BFF + InMemoryFirestore
  *   end-to-end with zero GCP credentials, Firebase setup, or billable AI calls.
  * - Catches real frontend <-> backend contract regressions (auth allowlist, multi-tenant
- *   isolation, compliant zero-scraping ingest, SRS persistence, and source lifecycle)
+ *   isolation, JSON card upsert, SRS persistence, and source lifecycle)
  *   before code is pushed or deployed to Cloud Run preview.
  */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -65,9 +65,9 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
 
   /**
    * Purpose: Verify the full authenticated study & material lifecycle over real HTTP.
-   * Prevents broken API contracts, quota accounting drift, or cross-tenant data leaks.
+   * Prevents broken API contracts or cross-tenant data leaks.
    */
-  it('runs the full owner lifecycle (bootstrap -> ingest -> review -> bookmark -> prefs -> source rename/archive/delete) while isolating friend', async () => {
+  it('runs the full owner lifecycle (bootstrap -> upsert -> review -> bookmark -> prefs -> source rename/archive/delete) while isolating friend', async () => {
     const ownerHeaders = {
       Authorization: 'Bearer dev-token-owner',
       'Content-Type': 'application/json',
@@ -77,14 +77,13 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
       'Content-Type': 'application/json',
     };
 
-    // 1. Owner bootstrap gets bilingual seeded starter cards
+    // 1. Owner bootstrap gets English seeded starter cards
     const bootRes = await nativeFetch(`${baseUrl}/api/bootstrap`, { headers: ownerHeaders });
     expect(bootRes.status).toBe(200);
     const boot = await bootRes.json();
     expect(boot.email).toBe('dev-owner@domain-lingo.local');
-    expect(boot.cards.length).toBeGreaterThanOrEqual(5);
-    expect(boot.cards.some((c: { language?: string }) => c.language === 'en')).toBe(true);
-    expect(boot.cards.some((c: { language?: string }) => c.language === 'ja')).toBe(true);
+    expect(boot.cards.length).toBeGreaterThanOrEqual(3);
+    expect(boot.cards.every((c: { language?: string }) => c.language === 'en')).toBe(true);
     expect(boot.bookmarkedIds).toContain('local-en-01');
 
     // 2. Friend bootstrap sees ZERO owner cards (strict tenant isolation)
@@ -94,34 +93,38 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
     expect(friendBoot.cards).toEqual([]);
     expect(friendBoot.bookmarkedIds).toEqual([]);
 
-    // 3. Compliant YouTube ingest: missing transcript & allowDirectVideo=false -> 422 without consuming quota
-    const noTranscriptRes = await nativeFetch(`${baseUrl}/api/ingest/youtube`, {
-      method: 'POST',
-      headers: ownerHeaders,
-      body: JSON.stringify({ youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' }),
-    });
-    expect(noTranscriptRes.status).toBe(422);
-
-    // 4. Transcript-based YouTube ingest -> 200, persists cards & increments quota
-    const ingestRes = await nativeFetch(`${baseUrl}/api/ingest/youtube`, {
+    // 3. Upsert imported JSON cards -> 200 and persists cleanly
+    const createdCardId = 'e2e-card-01';
+    const createdSourceTitle = 'Local E2E Imported Deck';
+    const upsertRes = await nativeFetch(`${baseUrl}/api/cards/upsert`, {
       method: 'POST',
       headers: ownerHeaders,
       body: JSON.stringify({
-        youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ',
-        language: 'en',
-        topicHint: 'Local E2E',
-        transcriptText: '[00:42] Running the full end-to-end loop locally keeps onboarding fast.',
+        cards: [
+          {
+            id: createdCardId,
+            topic: 'Local E2E',
+            language: 'en',
+            sourceTitle: createdSourceTitle,
+            sourceUrl: 'https://youtu.be/dQw4w9WgXcQ?t=42',
+            timestamp: '00:42',
+            endTimestamp: '00:48',
+            scenarioZh: '強調在本機零雲端環境先把核心流程跑通',
+            clozeEn: 'Running the full ____ locally keeps onboarding fast.',
+            answerPhrase: 'end-to-end loop',
+            fullSentenceEn: 'Running the full end-to-end loop locally keeps onboarding fast.',
+            plainEn: 'complete workflow',
+            nuanceZh: '本地 Staging 匯入測試卡片。',
+            cardType: 'term',
+          },
+        ],
       }),
     });
-    expect(ingestRes.status).toBe(200);
-    const ingestBody = await ingestRes.json();
-    expect(ingestBody.count).toBe(1);
-    expect(ingestBody.topic).toBe('Local E2E');
-    expect(ingestBody.quota.weeklyUsed).toBe(1);
-    const createdCardId = ingestBody.cards[0].id as string;
-    const createdSourceTitle = ingestBody.sourceTitle as string;
+    expect(upsertRes.status).toBe(200);
+    const upsertBody = await upsertRes.json();
+    expect(upsertBody.count).toBe(1);
 
-    // 5. Save review, bookmark, and preferences
+    // 4. Save review, bookmark, and preferences
     const revRes = await nativeFetch(`${baseUrl}/api/reviews/${encodeURIComponent(createdCardId)}`, {
       method: 'PUT',
       headers: ownerHeaders,
@@ -155,7 +158,7 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
     });
     expect(prefRes.status).toBe(200);
 
-    // 6. Rename -> Archive -> Delete source lifecycle
+    // 5. Rename -> Archive -> Delete source lifecycle
     const renamedTitle = 'Renamed Staging Material';
     const renameRes = await nativeFetch(`${baseUrl}/api/sources/rename`, {
       method: 'POST',

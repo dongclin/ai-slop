@@ -57,7 +57,6 @@ export function App() {
   const totalActiveCount = app.languageFilteredCards.filter(
     (c) => c.status === 'active'
   ).length;
-  const totalAllCardsCount = app.cards.length;
 
   const handleExportBackup = () => {
     const blob = new Blob([JSON.stringify(app.cards, null, 2)], {
@@ -121,7 +120,6 @@ export function App() {
             reviews={app.reviews}
             bookmarkedIds={app.bookmarkedIds}
             speechSupported={app.speechSupported}
-            initialLanguage={app.activeLanguage}
             onBack={() => app.setView('home')}
             onToggleBookmark={(cardId) => void app.handleToggleBookmark(cardId)}
             onSpeak={app.handleSpeak}
@@ -140,11 +138,9 @@ export function App() {
         localPlayerMode={localPlayer}
         isHydrating={!app.authReady || app.loadingAccount}
         accessDenied={app.accessDenied}
-        quota={localPlayer ? null : app.quota}
         theme={theme}
         onToggleTheme={toggleTheme}
         displayMode={app.displayMode}
-        activeLanguage={app.activeLanguage}
         topicSummaries={app.topicSummaries}
         sourceTitles={app.sourceTitles}
         sourceMetadata={app.sourceMetadata}
@@ -153,7 +149,6 @@ export function App() {
         activeSource={app.activeSource}
         dueCount={app.dueCountForSelection}
         totalActiveCount={totalActiveCount}
-        hasAnyCards={totalAllCardsCount > 0}
         bookmarkedCount={app.bookmarkedIds.size}
         sessionLimit={app.sessionLimit}
         spreadsheetId={localPlayer ? '' : app.spreadsheetId}
@@ -166,11 +161,6 @@ export function App() {
         updateAvailable={updateAvailable}
         onApplyUpdate={applyUpdate}
         onClearMessages={app.clearMessages}
-        onSelectLanguage={(lang) => {
-          app.setActiveLanguage(lang);
-          app.setActiveTopic('ALL');
-          app.setActiveSource('ALL');
-        }}
         onSelectTopic={app.setActiveTopic}
         onSelectSource={app.setActiveSource}
         onChangeSessionLimit={app.setSessionLimit}
@@ -181,7 +171,6 @@ export function App() {
         onSyncSheets={localPlayer ? undefined : () => void app.handleSyncSheets()}
         onExportBackup={localPlayer ? handleExportBackup : undefined}
         onImportPack={app.handleImportPack}
-        onIngestYouTube={localPlayer ? undefined : app.handleIngestYouTube}
         onArchiveSource={(title, archived) => void app.handleArchiveSource(title, archived)}
         onDeleteSource={(title) => void app.handleDeleteSource(title)}
         onRenameSource={(oldTitle, newTitle) => app.handleRenameSource(oldTitle, newTitle)}

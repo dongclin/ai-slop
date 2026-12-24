@@ -6,7 +6,7 @@ A monorepo of standalone AI-assisted apps and tools. Each top-level directory is
 
 | App | Description | Stack | Version | Docs |
 |---|---|---|---|---|
-| [`domain-lingo`](./domain-lingo/) | Bilingual (EN / JA) spaced-repetition swipe PWA for learning spoken domain expressions from YouTube clips and transcripts. | React 19 · TypeScript · Tailwind v4 · Express · Firestore · Vertex AI | `v2.5.0` | [Live Local Player](https://dongclin.github.io/ai-slop/domain-lingo/) · [README](./domain-lingo/README.md) · [Skill](./domain-lingo/skills/domain-lingo-deck/SKILL.md) |
+| [`domain-lingo`](./domain-lingo/) | Spaced-repetition swipe PWA for learning spoken domain English expressions from YouTube clips and transcripts. | React 19 · TypeScript · Tailwind v4 · Express · Firestore | `v2.6.0` | [Live Local Player](https://dongclin.github.io/ai-slop/domain-lingo/) · [README](./domain-lingo/README.md) · [Skill](./domain-lingo/skills/domain-lingo-deck/SKILL.md) |
 
 ## Repository Conventions
 

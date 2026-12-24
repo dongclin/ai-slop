@@ -1,6 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../services/apiClient';
 import { ImportDrawer } from './ImportDrawer';
 
 describe('ImportDrawer', () => {
@@ -43,138 +42,31 @@ describe('ImportDrawer', () => {
     });
   });
 
-  it('supports YouTube URL ingestion, reveals transcript fallback on TRANSCRIPT_UNAVAILABLE, and blocks when monthly quota is exhausted', async () => {
-    const err = new ApiError(422, 'TRANSCRIPT_UNAVAILABLE', '此影片無法自動擷取字幕');
-    const onIngestYouTube = vi.fn().mockRejectedValueOnce(err);
-
-    const { rerender } = render(
-      <ImportDrawer
-        open={true}
-        quota={{
-          weeklyUsed: 1,
-          weeklyLimit: 35,
-          monthlyVideos: 5,
-          monthlyMaxVideos: 50,
-          monthlyUsd: 0.05,
-          monthlyMaxUsd: 2.0,
-          monthlyBlocked: false,
-        }}
-        onClose={vi.fn()}
-        onImport={vi.fn()}
-        onIngestYouTube={onIngestYouTube}
-      />
-    );
-
-    const urlInput = screen.getByPlaceholderText(/youtube\.com\/watch/i);
-    fireEvent.change(urlInput, {
-      target: { value: 'https://youtu.be/oUxt3qG3QvE' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '生成字卡' }));
-
-    await waitFor(() => {
-      expect(screen.getByPlaceholderText(/顯示逐字稿/)).toBeInTheDocument();
-    });
-
-    // Monthly hard-stop disables generation button
-    rerender(
-      <ImportDrawer
-        open={true}
-        quota={{
-          weeklyUsed: 1,
-          weeklyLimit: 35,
-          monthlyVideos: 50,
-          monthlyMaxVideos: 50,
-          monthlyUsd: 2.0,
-          monthlyMaxUsd: 2.0,
-          monthlyBlocked: true,
-        }}
-        onClose={vi.fn()}
-        onImport={vi.fn()}
-        onIngestYouTube={onIngestYouTube}
-      />
-    );
-    expect(screen.getByRole('button', { name: '生成字卡' })).toBeDisabled();
-  });
-
-  it('defaults allowDirectVideo to false, exposes cost/length warning tooltip, and copies formatted AI prompt in JSON tab', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined);
-    Object.assign(navigator, { clipboard: { writeText } });
-
-    const onIngestYouTube = vi.fn().mockResolvedValue({
-      topic: 'AI',
-      sourceTitle: 'Demo',
-      count: 1,
-      cards: [],
-      quota: {
-        weeklyUsed: 1,
-        weeklyLimit: 35,
-        monthlyVideos: 1,
-        monthlyMaxVideos: 50,
-        monthlyUsd: 0.01,
-        monthlyMaxUsd: 2.0,
-        monthlyBlocked: false,
-      },
-    });
-
-    render(
-      <ImportDrawer
-        open={true}
-        onClose={vi.fn()}
-        onImport={vi.fn()}
-        onIngestYouTube={onIngestYouTube}
-      />
-    );
-
-    // Toggle cost/length warning tooltip
-    fireEvent.click(screen.getByRole('button', { name: '查看影片長度與月額度警示' }));
-    expect(screen.getByRole('tooltip')).toHaveTextContent(/60 分鐘長片/);
-
-    // Opt-in checkbox defaults to unchecked, can be enabled explicitly
-    const checkbox = screen.getByRole('checkbox');
-    expect(checkbox).not.toBeChecked();
-    fireEvent.click(checkbox);
-    expect(checkbox).toBeChecked();
-
-    fireEvent.change(screen.getByPlaceholderText(/youtube\.com\/watch/i), {
-      target: { value: 'https://youtu.be/6hxp0SpGxz8' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: '生成字卡' }));
-    await waitFor(() => {
-      expect(onIngestYouTube).toHaveBeenCalledWith(
-        expect.objectContaining({ allowDirectVideo: true })
-      );
-    });
-
-    // Switch to JSON tab, select JA + preset topic tag, and verify 1-click prompt locks that exact tag
-    fireEvent.click(screen.getByRole('tab', { name: /貼上 JSON/ }));
-    fireEvent.click(screen.getByRole('button', { name: /JA/ }));
-    fireEvent.click(screen.getByRole('button', { name: '商務日文' }));
-    fireEvent.click(screen.getByRole('button', { name: /複製 Prompt/ }));
-    await waitFor(() => {
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('"language": "ja"'));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('"topic": "商務日文"'));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('完全統一'));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('可點擊複製的小卡片'));
-      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('"endTimestamp"'));
-    });
-  });
-
-  // Verifies external AI Prompt supports letting AI decide card count by default or picking an explicit count.
-  it('lets users choose AI-decided or explicit card count in the external AI prompt helper', async () => {
+  // Verifies the simplified 2-step flow (no Vertex YouTube tab or JA toggle) with AI-decided/explicit card count and collapsible custom topic input.
+  it('renders only the 2-step AI Prompt + JSON flow and supports topic tag locking & card count selection', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.assign(navigator, { clipboard: { writeText } });
 
     render(<ImportDrawer open={true} onClose={vi.fn()} onImport={vi.fn()} />);
 
+    // No Vertex AI YouTube tab or JA language switcher
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /JA/ })).not.toBeInTheDocument();
+
     // Default should be "AI 決定" (not hardcoded to 20 cards)
     const autoBtn = screen.getByRole('button', { name: 'AI 決定' });
     expect(autoBtn).toHaveAttribute('aria-pressed', 'true');
 
+    // Select a preset topic tag and copy prompt
+    fireEvent.click(screen.getByRole('button', { name: 'Product Strategy' }));
     fireEvent.click(screen.getByRole('button', { name: /複製 Prompt/ }));
     await waitFor(() => {
       const copied = writeText.mock.calls.at(-1)?.[0] as string;
       expect(copied).toContain('由你依內容密度');
       expect(copied).not.toContain('萃取出 20 張');
+      expect(copied).toContain('"topic": "Product Strategy"');
+      expect(copied).toContain('完全統一');
+      expect(copied).toContain('"endTimestamp"');
     });
 
     // Custom topic input is collapsed by default behind "+ 自訂" (Less is More)

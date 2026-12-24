@@ -1,5 +1,4 @@
 import express from 'express';
-import { getQuotaStatus } from '../services/quota.mjs';
 import {
   buildOwnerDocId,
   isSafeCardId,
@@ -18,25 +17,19 @@ function queryWithOptionalLimit(query, limitCount) {
 export function createStudyRoutes({ db, config }) {
   const router = express.Router();
 
-  // GET /api/me -> Verify allowlist + return quota status
+  // GET /api/me -> Verify allowlist status
   router.get('/me', async (req, res) => {
-    try {
-      const quota = await getQuotaStatus(db, req.auth.uid, config);
-      res.status(200).json({
-        allowed: true,
-        email: req.auth.email,
-        quota,
-      });
-    } catch {
-      res.status(500).json({ error: 'INTERNAL_ERROR', message: '讀取帳號狀態失敗。' });
-    }
+    res.status(200).json({
+      allowed: true,
+      email: req.auth.email,
+    });
   });
 
-  // GET /api/bootstrap -> Load caller's strictly isolated cards, reviews, bookmarks, preferences & quota
+  // GET /api/bootstrap -> Load caller's strictly isolated cards, reviews, bookmarks & preferences
   router.get('/bootstrap', async (req, res) => {
     const uid = req.auth.uid;
     try {
-      const [cardsSnap, reviewsSnap, bookmarksSnap, prefSnap, quota] = await Promise.all([
+      const [cardsSnap, reviewsSnap, bookmarksSnap, prefSnap] = await Promise.all([
         queryWithOptionalLimit(
           db.collection('cards').where('ownerId', '==', uid),
           BOOTSTRAP_QUERY_LIMIT
@@ -50,7 +43,6 @@ export function createStudyRoutes({ db, config }) {
           BOOTSTRAP_QUERY_LIMIT
         ).get(),
         db.collection('userPreferences').doc(uid).get(),
-        getQuotaStatus(db, uid, config),
       ]);
 
       const cards = cardsSnap.docs
@@ -97,7 +89,6 @@ export function createStudyRoutes({ db, config }) {
         reviews,
         bookmarkedIds,
         preferences,
-        quota,
       });
     } catch {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: '讀取個人資料失敗。' });

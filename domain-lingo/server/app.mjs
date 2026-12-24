@@ -9,24 +9,20 @@ import {
   createApiRateLimiter,
   createSecurityHeadersMiddleware,
 } from './middleware/security.mjs';
-import { createIngestRoutes } from './routes/ingestRoutes.mjs';
 import { createSourceRoutes } from './routes/sourceRoutes.mjs';
 import { createStudyRoutes } from './routes/studyRoutes.mjs';
 
 /**
  * Zero-Trust Express BFF Composition Root (Thin MVC Wiring):
  * - Middleware: security headers (CSP, X-Frame-Options, HSTS), rate limit, Firebase ID token + allowlist gate
- * - Routes: studyRoutes (/me, /bootstrap, cards, reviews, bookmarks, preferences), sourceRoutes, ingestRoutes
+ * - Routes: studyRoutes (/me, /bootstrap, cards, reviews, bookmarks, preferences), sourceRoutes
  * - Static SPA: serves prebuilt Vite dist/ assets with immutable caching
  */
 export function createServerApp({
   db,
   verifyIdToken,
-  getAccessToken,
   distDir,
   config = loadServerConfig(),
-  fetchImpl = fetch,
-  onMonthlyExceeded,
   auditLog = defaultAuditLog,
   disableRateLimit = false,
 }) {
@@ -64,16 +60,6 @@ export function createServerApp({
 
   api.use(createStudyRoutes({ db, config }));
   api.use(createSourceRoutes({ db }));
-  api.use(
-    createIngestRoutes({
-      db,
-      config,
-      getAccessToken,
-      fetchImpl,
-      onMonthlyExceeded,
-      auditLog,
-    })
-  );
 
   api.use(apiErrorMiddleware);
   app.use('/api', api);

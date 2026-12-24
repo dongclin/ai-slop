@@ -6,19 +6,16 @@
  * Every test below targets a concrete production, security, or legal failure mode:
  *   1. Architecture DAG & Zero-Trust boundary (0 circular imports, no frontend Firestore SDK)
  *   2. Static YouTube compliance & Zero-PII/Secret guard (blocks scraping & credential leaks)
- *   3. Asia/Taipei quota rollover boundaries (Monday 00:00 & month-end UTC+8 transitions)
- *   4. Zero-SSRF URL extraction, safe document IDs, and strict card field allowlist
- *   5. Official YouTube oEmbed metadata lookup (oEmbed-only + 64KB OOM guard)
- *   6. HTTP Security Headers & CSP contract (anti-clickjacking, safe projectId, Cloud Run HSTS)
+ *   3. Zero-SSRF URL extraction, safe document IDs, and strict card field allowlist
+ *   4. HTTP Security Headers & CSP contract (anti-clickjacking, safe projectId, Cloud Run HSTS)
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   buildCspHeader,
   createSecurityHeadersMiddleware,
 } from './middleware/security.mjs';
-import { getTaipeiDateKeys } from './services/quota.mjs';
 import {
   buildCanonicalYouTubeUrl,
   buildOwnerDocId,
@@ -27,7 +24,6 @@ import {
   parseTimestampToSeconds,
   sanitizeCardInput,
 } from './services/validators.mjs';
-import { fetchYouTubeMetadata } from './services/youtubeIngest.mjs';
 
 const ROOT_DIR = process.cwd();
 const CODE_EXTS = new Set(['.ts', '.tsx', '.mjs', '.js']);
@@ -181,41 +177,10 @@ describe('Domain Lingo High-Signal Architecture, Compliance & Boundary Guards', 
 
   /**
    * High-level purpose:
-   * Protect Asia/Taipei (UTC+8) weekly Monday 00:00 and monthly 1st 00:00 quota rollovers.
-   * A UTC off-by-one bug would lock users out on Monday mornings or miscount monthly spend.
-   */
-  it('3. Computes exact Asia/Taipei weekly Monday and monthly rollover keys at midnight boundaries', () => {
-    // 2026-12-27 23:59:59 Asia/Taipei (Sunday) == 2026-12-27T15:59:59Z
-    const sundayEnd = getTaipeiDateKeys(Date.parse('2026-12-27T15:59:59Z'));
-    expect(sundayEnd).toEqual({
-      dayKey: '2026-12-27',
-      weekKey: 'week-2026-12-21',
-      monthKey: '2026-12',
-    });
-
-    // 2026-12-28 00:00:00 Asia/Taipei (Monday) == 2026-12-27T16:00:00Z
-    const mondayStart = getTaipeiDateKeys(Date.parse('2026-12-27T16:00:00Z'));
-    expect(mondayStart).toEqual({
-      dayKey: '2026-12-28',
-      weekKey: 'week-2026-12-28',
-      monthKey: '2026-12',
-    });
-
-    // Year + Month rollover: 2027-01-01 00:00:00 Asia/Taipei == 2026-12-31T16:00:00Z
-    const newYearTaipei = getTaipeiDateKeys(Date.parse('2026-12-31T16:00:00Z'));
-    expect(newYearTaipei).toEqual({
-      dayKey: '2027-01-01',
-      weekKey: 'week-2026-12-28',
-      monthKey: '2027-01',
-    });
-  });
-
-  /**
-   * High-level purpose:
    * Verify server input validators reject SSRF URL tricks, traversal IDs, and
    * unknown/injected fields while normalizing all supported YouTube URL formats.
    */
-  it('4. Enforces Zero-SSRF YouTube URL extraction, safe document IDs, and strict card allowlist validation', () => {
+  it('3. Enforces Zero-SSRF YouTube URL extraction, safe document IDs, and strict card allowlist validation', () => {
     // Valid YouTube URL formats -> exact 11-char ID
     expect(extractYouTubeVideoId('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
     expect(extractYouTubeVideoId('https://youtu.be/dQw4w9WgXcQ?t=42')).toBe('dQw4w9WgXcQ');
@@ -256,58 +221,10 @@ describe('Domain Lingo High-Signal Architecture, Compliance & Boundary Guards', 
 
   /**
    * High-level purpose:
-   * Guarantee server-side YouTube title lookup strictly uses official public oEmbed,
-   * rejects invalid IDs before network I/O, and refuses oversized (>64KB) payloads.
-   */
-  it('5. Restricts fetchYouTubeMetadata to official YouTube oEmbed and enforces the 64KB response ceiling', async () => {
-    const fetchSpy = vi.fn();
-
-    await expect(fetchYouTubeMetadata('../bad-id', fetchSpy)).rejects.toThrow('INVALID_VIDEO_ID');
-    expect(fetchSpy).not.toHaveBeenCalled();
-
-    // Normal official oEmbed response
-    fetchSpy.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify({ title: 'Clean Engineering Talk' }),
-    });
-    const okMeta = await fetchYouTubeMetadata('dQw4w9WgXcQ', fetchSpy);
-    expect(okMeta).toEqual({ title: 'Clean Engineering Talk' });
-    expect(String(fetchSpy.mock.calls[0][0])).toBe(
-      'https://www.youtube.com/oembed?url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ&format=json'
-    );
-
-    // Oversized stream (>64KB) must abort cleanly and return null instead of buffering unbounded memory
-    const bigChunk = new Uint8Array(70 * 1024).fill(65);
-    let sent = false;
-    const cancelSpy = vi.fn(async () => undefined);
-    fetchSpy.mockResolvedValueOnce({
-      ok: true,
-      status: 200,
-      body: {
-        getReader: () => ({
-          read: async () => {
-            if (!sent) {
-              sent = true;
-              return { done: false, value: bigChunk };
-            }
-            return { done: true, value: undefined };
-          },
-          cancel: cancelSpy,
-        }),
-      },
-    });
-    const oversizedMeta = await fetchYouTubeMetadata('dQw4w9WgXcQ', fetchSpy);
-    expect(oversizedMeta).toBeNull();
-    expect(cancelSpy).toHaveBeenCalledTimes(1);
-  });
-
-  /**
-   * High-level purpose:
    * Lock down CSP clickjacking/XSS invariants and ensure HSTS is active on Cloud Run
    * (`K_SERVICE` set) while omitted on local HTTP dev servers.
    */
-  it('6. Builds strict CSP headers (sanitizing projectId) and toggles HSTS strictly on Cloud Run', () => {
+  it('4. Builds strict CSP headers (sanitizing projectId) and toggles HSTS strictly on Cloud Run', () => {
     // Malicious projectId containing CSP injection characters must be ignored
     const poisonedCsp = buildCspHeader("bad; script-src 'unsafe-inline'");
     expect(poisonedCsp).not.toContain('unsafe-inline;');

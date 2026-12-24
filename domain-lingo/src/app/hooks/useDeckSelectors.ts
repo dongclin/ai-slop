@@ -14,7 +14,6 @@ function cardLanguage(card: Card): CardLanguage {
 export function useDeckSelectors({
   cards,
   reviews,
-  activeLanguage,
   activeTopic,
   activeSource,
   nowTick,
@@ -23,17 +22,13 @@ export function useDeckSelectors({
 }: {
   cards: Card[];
   reviews: Map<string, ReviewRecord>;
-  activeLanguage: CardLanguage;
   activeTopic: string;
   activeSource: string;
   nowTick: number;
   spreadsheetId: string;
   scheduler: ReviewScheduler;
 }) {
-  const languageFilteredCards = useMemo(
-    () => cards.filter((card) => cardLanguage(card) === activeLanguage),
-    [cards, activeLanguage]
-  );
+  const languageFilteredCards = cards;
 
   const topicSummaries = useMemo<TopicSummary[]>(() => {
     const map = new Map<string, TopicSummary>();
@@ -86,7 +81,7 @@ export function useDeckSelectors({
   const archivedSources = useMemo(() => {
     const map = new Map<string, { title: string; count: number; language: CardLanguage }>();
     for (const card of cards) {
-      if (card.status !== 'archived' || cardLanguage(card) !== activeLanguage) {
+      if (card.status !== 'archived') {
         continue;
       }
       const existing = map.get(card.sourceTitle);
@@ -96,12 +91,12 @@ export function useDeckSelectors({
         map.set(card.sourceTitle, {
           title: card.sourceTitle,
           count: 1,
-          language: activeLanguage,
+          language: cardLanguage(card),
         });
       }
     }
     return Array.from(map.values());
-  }, [cards, activeLanguage]);
+  }, [cards]);
 
   const dueCountForSelection = useMemo(() => {
     return scheduler.buildSessionQueue(languageFilteredCards, reviews, nowTick, {

@@ -2,14 +2,14 @@
 /**
  * TDD Guard for Standalone Sandbox Deck Injection (`--cards` / `__DOMAIN_LINGO_INITIAL_CARDS__`).
  * Ensures custom flashcard decks built via `build-sandbox.mjs --cards` load cleanly into the
- * real React app without breaking default sandbox fallback or JA-only workspace detection.
+ * real React app while preserving underlying `language` metadata (including `ja`) and keeping
+ * Local Player strictly in-memory with zero localStorage persistence.
  */
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Card } from '../domain/types';
 import { sanitizeYouTubeUrl } from '../domain/validation';
 import {
   isLocalPlayerMode,
-  resolveSandboxDefaultLanguage,
   SANDBOX_SEED_CARDS,
   SandboxCardRepository,
   SandboxProgressRepository,
@@ -27,8 +27,8 @@ describe('SandboxCardRepository custom deck injection', () => {
     window.localStorage.clear();
   });
 
-  // Verifies injected custom cards replace default seeds, normalize missing fields, and auto-select JA workspace when JA-only.
-  it('loads normalized custom cards from __DOMAIN_LINGO_INITIAL_CARDS__ and detects JA-only deck language', () => {
+  // Verifies injected custom cards replace default seeds, normalize missing fields, and preserve language="ja" in data model.
+  it('loads normalized custom cards from __DOMAIN_LINGO_INITIAL_CARDS__ and preserves language metadata', () => {
     globalObj.__DOMAIN_LINGO_INITIAL_CARDS__ = [
       {
         id: 'ja-yt-01',
@@ -55,13 +55,13 @@ describe('SandboxCardRepository custom deck injection', () => {
 
     expect(received).toHaveLength(1);
     expect(received[0].id).toBe('ja-yt-01');
+    expect(received[0].language).toBe('ja');
     expect(received[0].clozeEn).toContain('____');
     expect(received[0].status).toBe('active');
     expect(received[0].origin).toBe('json_import');
-    expect(resolveSandboxDefaultLanguage()).toBe('ja');
   });
 
-  // Verifies absent or invalid injected payloads fall back safely to built-in seed cards and default EN language.
+  // Verifies absent or invalid injected payloads fall back safely to built-in English seed cards.
   it('falls back to SANDBOX_SEED_CARDS when __DOMAIN_LINGO_INITIAL_CARDS__ is absent or invalid', () => {
     globalObj.__DOMAIN_LINGO_INITIAL_CARDS__ = [{ broken: true }];
 
@@ -72,7 +72,7 @@ describe('SandboxCardRepository custom deck injection', () => {
     });
 
     expect(received.map((c) => c.id)).toEqual(SANDBOX_SEED_CARDS.map((c) => c.id));
-    expect(resolveSandboxDefaultLanguage()).toBe('en');
+    expect(received.every((c) => c.language === 'en')).toBe(true);
   });
 
   // Verifies Local Player mode stays purely in-memory (zero localStorage writes) and strips non-YouTube phishing URLs.

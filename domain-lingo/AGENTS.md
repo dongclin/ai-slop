@@ -8,7 +8,7 @@ Read this file completely before modifying code or deploying **Domain Lingo**.
 
 - **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite PWA (`src/`)
 - **Backend**: Node.js 22, Express BFF (`server.js` + `server/`)
-- **Cloud**: Google Cloud Run (`nodejs22`), Firestore Enterprise (deny-all rules), Firebase Auth (Google Sign-In), Vertex AI Gemini (`gemini-3-flash-preview` via IAM ADC)
+- **Cloud**: Google Cloud Run (`nodejs22`), Firestore Enterprise (deny-all rules), Firebase Auth (Google Sign-In)
 
 ## 2. Architecture & DAG Rules
 
@@ -18,8 +18,8 @@ Import structure must stay acyclic (enforced automatically by `server/guards.tdd
 server.js (prod) / server/devServer.mjs (local staging only; refuses K_SERVICE)
   └── server/app.mjs
         ├── server/middleware/  (auth.mjs, security.mjs)
-        ├── server/routes/      (studyRoutes.mjs, sourceRoutes.mjs, ingestRoutes.mjs)
-        └── server/services/    (config.mjs, quota.mjs, validators.mjs, youtubeIngest.mjs)
+        ├── server/routes/      (studyRoutes.mjs, sourceRoutes.mjs)
+        └── server/services/    (config.mjs, validators.mjs)
 ```
 
 - `server/routes/*` and `server/middleware/*` may only import from `../services/*` (never `../app.mjs` or sibling routes).
@@ -29,12 +29,11 @@ server.js (prod) / server/devServer.mjs (local staging only; refuses K_SERVICE)
 ## 3. Non-Negotiable Invariants
 
 1. **No PII or secrets in Git**: Never commit personal emails, real Sheet IDs, GCP project IDs/numbers, `.env*` (except `.env.example`), `.firebaserc`, or `firebase-applet-config.json`.
-2. **No static AI API keys**: Vertex AI must authenticate via Cloud Run IAM ADC (`roles/aiplatform.user`).
-3. **Firestore deny-all**: `firestore.rules` must remain `allow read, write: if false;`. Every backend query/write must scope by verified `req.auth.uid`.
-4. **Env-driven allowlist**: Inject `ALLOWLIST_EMAILS` at deploy time only (`--set-env-vars="^|^ALLOWLIST_EMAILS=..."`).
-5. **No YouTube scraping**: Never call undocumented endpoints (`/youtubei/*`) or scrape `/watch` HTML. Only official public YouTube oEmbed (`https://www.youtube.com/oembed`), user-supplied transcripts, external JSON import, or opt-in Vertex AI `fileData` are allowed.
-6. **YouTube embed & `postMessage` policy**: `src/ui/YouTubeClipPlayer.tsx` must pin `targetOrigin`, pass `origin`, verify `event.origin === 'https://www.youtube-nocookie.com'` and `event.source === iframe.contentWindow`, keep viewport `>= 200×200px` (`min-h-[200px]`), and avoid overlays covering the player. Never loosen CSP `script-src` or re-add `modestbranding=1`.
-7. **Direct-video cost guardrail**: `allowDirectVideo` defaults to `false` and must pre-reserve `directVideoReserveInputTokens` before calling Vertex AI so long videos cannot breach the monthly USD cap.
+2. **Firestore deny-all**: `firestore.rules` must remain `allow read, write: if false;`. Every backend query/write must scope by verified `req.auth.uid`.
+3. **Env-driven allowlist**: Inject `ALLOWLIST_EMAILS` at deploy time only (`--set-env-vars="^|^ALLOWLIST_EMAILS=..."`).
+4. **No YouTube scraping**: Never call undocumented endpoints (`/youtubei/*`) or scrape `/watch` HTML. Card generation happens client-side / externally via AI Prompt + JSON import (or the `/domain-lingo-deck` skill).
+5. **YouTube embed & `postMessage` policy**: `src/ui/YouTubeClipPlayer.tsx` must pin `targetOrigin`, pass `origin`, verify `event.origin === 'https://www.youtube-nocookie.com'` and `event.source === iframe.contentWindow`, keep viewport `>= 200×200px` (`min-h-[200px]`), and avoid overlays covering the player. Never loosen CSP `script-src` or re-add `modestbranding=1`.
+6. **Local Player is strictly in-memory**: Do not persist cards, reviews, bookmarks, or preferences to `localStorage` in `src/storage/sandboxRepo.ts`.
 
 ## 4. Local Staging, TDD & Pre-Push Workflow
 
@@ -44,7 +43,7 @@ Boot the full React PWA + real Express BFF + `InMemoryFirestore` without GCP or 
 bun install
 bun run dev:local     # Express BFF (127.0.0.1:8787) + Vite HMR (localhost:5173)
 ```
-- Switch personas via the top bar: `Owner` (seeded EN/JA), `Friend` (isolated empty tenant), `Stranger (403)` (allowlist block screen).
+- Switch personas via the top bar: `Owner` (seeded starter deck), `Friend` (isolated empty tenant), `Stranger (403)` (allowlist block screen).
 - Reset in-memory state anytime: `curl -X POST http://127.0.0.1:8787/dev/reset`.
 - `server/devServer.mjs` refuses to start when `K_SERVICE` is set; `__LOCAL_DEV_AUTH__` is tree-shaken out of production `dist/`.
 - Optional offline single-file UI preview: `bun run build:sandbox <output.html>` (frontend sandbox only; does not exercise Express).
@@ -52,7 +51,7 @@ bun run dev:local     # Express BFF (127.0.0.1:8787) + Vite HMR (localhost:5173)
 ### TDD Rules (Minimal & High-Signal)
 - Write a minimal failing test first (verify RED), write minimal code to pass (verify GREEN), then refactor.
 - Avoid test bloat. Every test file and `it(...)` must state in a brief comment **why it exists and what real failure mode it guards against**.
-- Core suites: `server/guards.tdd.test.ts` (DAG, compliance, quota/validator/oEmbed/CSP boundaries), `server/security.redteam.test.ts` (9 security & budget guardrails), `server/staging.e2e.test.ts` (real TCP Express BFF + React `<App />` E2E).
+- Core suites: `server/guards.tdd.test.ts` (DAG, compliance, validator/CSP boundaries), `server/security.redteam.test.ts` (Zero-Trust auth, IDOR, deny-all rules, source lifecycle), `server/staging.e2e.test.ts` (real TCP Express BFF + React `<App />` E2E).
 
 ### Mandatory Pre-Push Gate (`bun run prepush`)
 Run and pass before every `git push` or deploy (runs identically in GitHub Actions CI):
@@ -63,7 +62,7 @@ Runs `test` → `typecheck` → `lint:rules` → `build` → `node --check` (`se
 
 ## 5. Versioning & Two-Stage Cloud Run Deploy
 
-- **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the header; `preview---*` hostnames show a `preview` badge and unregister stale Service Workers.
+- **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the footer; `preview---*` hostnames show a `preview` badge in the header and unregister stale Service Workers.
 - **Never deploy directly to 100% production traffic without user verification**:
   1. Prune devDependencies before upload:
      ```bash

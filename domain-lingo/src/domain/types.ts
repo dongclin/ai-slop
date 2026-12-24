@@ -70,31 +70,3 @@ export interface SentenceSegment {
   text: string;
   highlighted: boolean;
 }
-
-export interface IngestQuotaStatus {
-  weeklyUsed: number;
-  weeklyLimit: number;
-  monthlyVideos: number;
-  monthlyMaxVideos: number;
-  monthlyUsd: number;
-  monthlyMaxUsd: number;
-  monthlyBlocked: boolean;
-}
-
-export interface YouTubeIngestRequest {
-  youtubeUrl: string;
-  transcriptText?: string;
-  cardCount?: number;
-  topicHint?: string;
-  language?: CardLanguage;
-  allowDirectVideo?: boolean;
-}
-
-export interface YouTubeIngestResponse {
-  topic: string;
-  sourceTitle: string;
-  language?: CardLanguage;
-  count: number;
-  cards: Card[];
-  quota: IngestQuotaStatus;
-}

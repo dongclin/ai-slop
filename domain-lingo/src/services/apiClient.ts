@@ -1,10 +1,7 @@
 import type {
   Card,
-  IngestQuotaStatus,
   ReviewRecord,
   UserPreferences,
-  YouTubeIngestRequest,
-  YouTubeIngestResponse,
 } from '../domain/types';
 import { auth } from './firebase';
 
@@ -33,7 +30,6 @@ export interface BootstrapResponse {
   reviews: ReviewRecord[];
   bookmarkedIds: string[];
   preferences: UserPreferences | null;
-  quota: IngestQuotaStatus;
 }
 
 async function apiFetch<T>(
@@ -107,13 +103,6 @@ export const zeroTrustApi = {
     return apiFetch('/api/preferences', {
       method: 'PUT',
       body: JSON.stringify(prefs),
-    });
-  },
-
-  ingestYouTube(payload: YouTubeIngestRequest): Promise<YouTubeIngestResponse> {
-    return apiFetch<YouTubeIngestResponse>('/api/ingest/youtube', {
-      method: 'POST',
-      body: JSON.stringify(payload),
     });
   },
 

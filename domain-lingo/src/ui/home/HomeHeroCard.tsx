@@ -1,13 +1,11 @@
 import { ListChecks, LogOut, Play, Plus } from 'lucide-react';
-import type { CardLanguage, DisplayMode, StudyMode } from '../../domain/types';
+import type { DisplayMode, StudyMode } from '../../domain/types';
 import { ModeToggle } from '../ModeToggle';
 
 export function HomeHeroCard({
   userEmail,
   isHydrating = false,
   accessDenied,
-  hasAnyCards,
-  activeLanguage,
   activeTopic,
   activeSource,
   dueCount,
@@ -25,8 +23,6 @@ export function HomeHeroCard({
   userEmail: string | null;
   isHydrating?: boolean;
   accessDenied: boolean;
-  hasAnyCards: boolean;
-  activeLanguage: CardLanguage;
   activeTopic: string;
   activeSource: string;
   dueCount: number;
@@ -71,31 +67,21 @@ export function HomeHeroCard({
           {accessDenied
             ? 'Zero-Trust 白名單保護'
             : userEmail
-              ? hasAnyCards
-                ? activeLanguage === 'ja'
-                  ? '🇯🇵 日文工作區'
-                  : '🇺🇸 英文工作區'
-                : '個人獨立空間已就緒'
+              ? '個人獨立空間已就緒'
               : '獨立帳號・專屬詞庫'}
         </p>
         <h2 className="mt-1.5 text-xl font-extrabold tracking-tight">
           {accessDenied
             ? '此帳號尚未加入授權白名單'
             : userEmail
-              ? hasAnyCards
-                ? activeLanguage === 'ja'
-                  ? '目前還沒有日文教材'
-                  : '目前還沒有英文教材'
-                : '你的字卡庫目前是空的'
+              ? '你的字卡庫目前是空的'
               : '歡迎使用 Domain Lingo'}
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-zinc-300">
           {accessDenied
             ? '本系統採 Zero-Trust 白名單存取控制，僅授權帳號可存取後端與個人資料庫。請切換授權帳號登入。'
             : userEmail
-              ? activeLanguage === 'ja'
-                ? '貼上日文 YouTube 訪談或教學影片連結與逐字稿，AI 會自動萃取道地日文表達、平假名讀音與語氣說明！'
-                : '每位使用者的卡片、熟練度與單字本皆完全獨立。貼上 YouTube 影片連結與逐字稿即可自動生成領域字卡，或綁定你自己的試算表！'
+              ? '複製 AI Prompt 交給 Gemini / ChatGPT 生成領域字卡，貼回 JSON 就能立即開始刷卡練習！'
               : '使用授權的 Google 帳號登入，即可建立完全獨立的個人字卡庫與雲端複習進度，與他人資料完全隔離。'}
         </p>
 
@@ -116,9 +102,7 @@ export function HomeHeroCard({
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
-              {hasAnyCards && activeLanguage === 'ja'
-                ? '貼上日文 YouTube 連結開始'
-                : '貼上 YouTube 連結開始'}
+              新增學習教材
             </button>
           ) : (
             <button

@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { HomeView } from './HomeView';
 
 describe('HomeView', () => {
-  it('renders v1.5 populated state, session limit pills, unified 智慧快刷 CTA, PWA update banner, and per-user spreadsheet editor', async () => {
+  it('renders populated state with version in footer, enlarged 新增教材 header button, session limit pills, unified 智慧快刷 CTA, PWA update banner, and per-user spreadsheet editor', async () => {
     const onStartStudy = vi.fn();
     const onChangeSessionLimit = vi.fn();
     const onApplyUpdate = vi.fn();
@@ -51,7 +51,18 @@ describe('HomeView', () => {
       />
     );
 
-    expect(screen.getByText(/^v\d+\.\d+\.\d+$/)).toBeInTheDocument();
+    // Version badge lives at the bottom in footer, NOT in header
+    const header = screen.getByRole('banner');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(header).queryByText(/v\d+\.\d+\.\d+/)).not.toBeInTheDocument();
+    expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+/)).toBeInTheDocument();
+
+    // Enlarged header Add button reads 新增教材 & EN/JA switcher is hidden
+    expect(within(header).getByRole('button', { name: '新增教材' })).toHaveTextContent(
+      '新增教材'
+    );
+    expect(screen.queryByRole('group', { name: '教材語言切換' })).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: '切換為深色模式' }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('link', { name: /開啟試算表/ })).toHaveAttribute(
@@ -87,19 +98,10 @@ describe('HomeView', () => {
     expect(onStartStudy).toHaveBeenCalledWith(true, 'quiz');
   });
 
-  it('shows clean empty-state onboarding with YouTube CTA and monthly hard-stop banner when blocked', () => {
+  it('shows clean empty-state onboarding with 新增學習教材 CTA', () => {
     render(
       <HomeView
         userEmail="newuser@example.com"
-        quota={{
-          weeklyUsed: 5,
-          weeklyLimit: 35,
-          monthlyVideos: 50,
-          monthlyMaxVideos: 50,
-          monthlyUsd: 1.5,
-          monthlyMaxUsd: 2.0,
-          monthlyBlocked: true,
-        }}
         displayMode="compact"
         topicSummaries={[]}
         sourceTitles={[]}
@@ -130,28 +132,24 @@ describe('HomeView', () => {
     );
 
     expect(screen.getByText('你的字卡庫目前是空的')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /貼上 YouTube 連結開始/ })).toBeInTheDocument();
-    expect(screen.getByText(/本月 AI 影片生成額度已達上限/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新增學習教材/ })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /開啟試算表/ })).not.toBeInTheDocument();
   });
 
-  // Verifies Local Player mode keeps EN/JA switcher, above-the-fold Add CTA, and subtle footer JSON export (no bulky CardBank card).
-  it('shows EN/JA language switcher, header Add button, and footer JSON export without CardBank clutter in Local Player mode', () => {
-    const onSelectLanguage = vi.fn();
+  // Verifies Local Player mode keeps enlarged header Add CTA, footer version+Local indicator, and subtle JSON export without CardBank or JA switcher clutter.
+  it('shows enlarged header Add button, footer version with Local label, and JSON export without CardBank clutter in Local Player mode', () => {
     const onExportBackup = vi.fn();
     render(
       <HomeView
         userEmail={null}
         localPlayerMode={true}
         displayMode="compact"
-        activeLanguage="en"
         topicSummaries={[]}
         sourceTitles={[]}
         activeTopic="ALL"
         activeSource="ALL"
         dueCount={0}
         totalActiveCount={0}
-        hasAnyCards={true}
         bookmarkedCount={0}
         sessionLimit={20}
         lastSyncedAt={null}
@@ -159,7 +157,6 @@ describe('HomeView', () => {
         statusMessage={null}
         errorMessage={null}
         needsExternalSignInUrl={null}
-        onSelectLanguage={onSelectLanguage}
         onSelectTopic={vi.fn()}
         onSelectSource={vi.fn()}
         onChangeSessionLimit={vi.fn()}
@@ -173,14 +170,16 @@ describe('HomeView', () => {
       />
     );
 
-    const jaBtn = screen.getByRole('button', { name: /日文教材/ });
-    fireEvent.click(jaBtn);
-    expect(onSelectLanguage).toHaveBeenCalledWith('ja');
+    expect(screen.queryByRole('group', { name: '教材語言切換' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /使用 Google 帳號登入/ })).not.toBeInTheDocument();
 
     // Above-the-fold header Add button & no bulky 詞庫管理 card
-    expect(screen.getByRole('button', { name: '新增教材' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '新增教材' })).toHaveTextContent('新增教材');
     expect(screen.queryByText('詞庫管理')).not.toBeInTheDocument();
+
+    // Footer shows version + Local tag
+    const footer = screen.getByRole('contentinfo');
+    expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+ · Local/)).toBeInTheDocument();
 
     // Subtle footer JSON export triggers onExportBackup
     fireEvent.click(screen.getByRole('button', { name: /匯出目前詞庫（JSON）/ }));

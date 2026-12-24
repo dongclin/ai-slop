@@ -7,7 +7,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import type { Card, CardLanguage, ReviewRecord } from '../domain/types';
+import type { Card, ReviewRecord } from '../domain/types';
 
 type VocabFilter = 'all' | 'starred' | 'missed';
 
@@ -16,7 +16,6 @@ export function VocabBookView({
   reviews,
   bookmarkedIds,
   speechSupported,
-  initialLanguage = 'en',
   onBack,
   onToggleBookmark,
   onSpeak,
@@ -26,53 +25,46 @@ export function VocabBookView({
   reviews: Map<string, ReviewRecord>;
   bookmarkedIds: Set<string>;
   speechSupported: boolean;
-  initialLanguage?: CardLanguage;
   onBack: () => void;
   onToggleBookmark: (cardId: string) => void;
   onSpeak: (text: string) => void;
   onStudyStarred: () => void;
 }) {
-  const [language, setLanguage] = useState<CardLanguage>(initialLanguage);
   const [filter, setFilter] = useState<VocabFilter>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>('ALL');
   const [selectedSource, setSelectedSource] = useState<string>('ALL');
   const [query, setQuery] = useState('');
 
-  const langCards = useMemo(
-    () => cards.filter((c) => (c.language === 'ja' ? 'ja' : 'en') === language),
-    [cards, language]
-  );
-
   const topics = useMemo(
-    () => Array.from(new Set(langCards.map((c) => c.topic))).sort(),
-    [langCards]
+    () => Array.from(new Set(cards.map((c) => c.topic))).sort(),
+    [cards]
   );
 
   const sources = useMemo(
     () =>
       Array.from(
         new Set(
-          langCards
+          cards
             .filter((c) => selectedTopic === 'ALL' || c.topic === selectedTopic)
             .map((c) => c.sourceTitle)
         )
       ),
-    [langCards, selectedTopic]
+    [cards, selectedTopic]
   );
 
   const starredCount = useMemo(
-    () => langCards.filter((c) => bookmarkedIds.has(c.id)).length,
-    [langCards, bookmarkedIds]
+    () => cards.filter((c) => bookmarkedIds.has(c.id)).length,
+    [cards, bookmarkedIds]
   );
 
   const missedCount = useMemo(
-    () => langCards.filter((c) => (reviews.get(c.id)?.lapses ?? 0) > 0).length,
-    [langCards, reviews]
+    () => cards.filter((c) => (reviews.get(c.id)?.lapses ?? 0) > 0).length,
+    [cards, reviews]
   );
 
   const visibleCards = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return langCards.filter((card) => {
+    return cards.filter((card) => {
       if (selectedTopic !== 'ALL' && card.topic !== selectedTopic) return false;
       if (selectedSource !== 'ALL' && card.sourceTitle !== selectedSource) return false;
       if (filter === 'starred' && !bookmarkedIds.has(card.id)) return false;
@@ -89,7 +81,7 @@ export function VocabBookView({
         card.sourceTitle.toLowerCase().includes(q)
       );
     });
-  }, [langCards, selectedTopic, selectedSource, bookmarkedIds, filter, query, reviews]);
+  }, [cards, selectedTopic, selectedSource, bookmarkedIds, filter, query, reviews]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 safe-top safe-bottom">
@@ -106,44 +98,12 @@ export function VocabBookView({
         <div className="text-center">
           <h1 className="text-base font-extrabold text-zinc-900 dark:text-zinc-100">我的單字本</h1>
           <p className="text-[11px] text-stone-500 dark:text-zinc-400">
-            共 {langCards.length} 則表達・已收藏 {starredCount}
+            共 {cards.length} 則表達・已收藏 {starredCount}
           </p>
         </div>
 
         <div className="w-10" />
       </header>
-
-      {/* Language Switcher (English vs Japanese) */}
-      <div
-        role="group"
-        aria-label="單字本語言切換"
-        className="mb-3 grid grid-cols-2 gap-1.5 rounded-2xl bg-stone-200/70 p-1 text-xs font-semibold dark:bg-zinc-900 dark:ring-1 dark:ring-zinc-800"
-      >
-        {(
-          [
-            { value: 'en', label: '🇺🇸 英文' },
-            { value: 'ja', label: '🇯🇵 日文' },
-          ] as const
-        ).map((opt) => (
-          <button
-            key={opt.value}
-            type="button"
-            aria-pressed={language === opt.value}
-            onClick={() => {
-              setLanguage(opt.value);
-              setSelectedTopic('ALL');
-              setSelectedSource('ALL');
-            }}
-            className={`rounded-xl py-1.5 transition ${
-              language === opt.value
-                ? 'bg-white text-zinc-900 shadow-2xs dark:bg-zinc-800 dark:text-zinc-100'
-                : 'text-stone-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-200'
-            }`}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
 
       {/* Topic & Source Dropdown Filters */}
       {(topics.length > 0 || sources.length > 0) && (
@@ -204,7 +164,7 @@ export function VocabBookView({
               : 'border border-stone-200 bg-white text-stone-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
           }`}
         >
-          全部 ({langCards.length})
+          全部 ({cards.length})
         </button>
         <button
           type="button"
