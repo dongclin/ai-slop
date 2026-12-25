@@ -209,4 +209,73 @@ describe('HomeView', () => {
     fireEvent.click(within(rail).getByRole('button', { name: /System Design/ }));
     expect(onSelectTopic).toHaveBeenCalledWith('System Design');
   });
+
+  // Guards opt-in onboarding invite bar: visible only after hydration for authorized first-time users, dismissible without blocking, and replayable from footer.
+  it('shows opt-in onboarding invite bar only for hydrated authorized first-time users and supports footer replay', async () => {
+    const onDismissOnboarding = vi.fn();
+    const baseProps = {
+      userEmail: 'newbie@example.com',
+      displayMode: 'compact' as const,
+      topicSummaries: [],
+      sourceTitles: [],
+      activeTopic: 'ALL',
+      activeSource: 'ALL',
+      dueCount: 0,
+      totalActiveCount: 0,
+      bookmarkedCount: 0,
+      sessionLimit: 20,
+      statusMessage: null,
+      errorMessage: null,
+      needsExternalSignInUrl: null,
+      onSelectTopic: vi.fn(),
+      onSelectSource: vi.fn(),
+      onChangeSessionLimit: vi.fn(),
+      onToggleDisplayMode: vi.fn(),
+      onStartStudy: vi.fn(),
+      onOpenVocabBook: vi.fn(),
+      onImportPack: vi.fn(),
+      onSignIn: vi.fn(),
+      onSignOut: vi.fn(),
+      onDismissOnboarding,
+    };
+
+    // 1. Hydrating, bootstrap error (onboardingReady=false), or accessDenied must NEVER flash invite bar
+    const { rerender } = render(
+      <HomeView {...baseProps} isHydrating={true} onboardingSeen={false} />
+    );
+    expect(screen.queryByRole('button', { name: '開始導覽' })).not.toBeInTheDocument();
+
+    rerender(<HomeView {...baseProps} onboardingReady={false} onboardingSeen={false} />);
+    expect(screen.queryByRole('button', { name: '開始導覽' })).not.toBeInTheDocument();
+
+    rerender(<HomeView {...baseProps} accessDenied={true} onboardingSeen={false} />);
+    expect(screen.queryByRole('button', { name: '開始導覽' })).not.toBeInTheDocument();
+
+    // 2. First-time hydrated authorized user sees invite bar and can dismiss or launch tour
+    rerender(<HomeView {...baseProps} onboardingSeen={false} />);
+    fireEvent.click(screen.getByRole('button', { name: '略過導覽' }));
+    expect(onDismissOnboarding).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: '開始導覽' }));
+    expect(await screen.findByText('30 秒看懂玩法')).toBeInTheDocument();
+
+    // Switching to accessDenied closes the tour automatically without dismissing for another user
+    rerender(<HomeView {...baseProps} accessDenied={true} onboardingSeen={false} />);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(onDismissOnboarding).toHaveBeenCalledTimes(1);
+
+    // Re-opening and explicitly closing marks seen
+    rerender(<HomeView {...baseProps} onboardingSeen={false} />);
+    fireEvent.click(screen.getByRole('button', { name: '開始導覽' }));
+    expect(await screen.findByText('30 秒看懂玩法')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '關閉導覽' }));
+    expect(onDismissOnboarding).toHaveBeenCalledTimes(2);
+
+    // 3. Once seen, invite bar stays hidden, but footer retains quiet replay link
+    rerender(<HomeView {...baseProps} onboardingSeen={true} />);
+    expect(screen.queryByRole('button', { name: '開始導覽' })).not.toBeInTheDocument();
+    const footer = screen.getByRole('contentinfo');
+    fireEvent.click(within(footer).getByRole('button', { name: '使用導覽' }));
+    expect(await screen.findByText('30 秒看懂玩法')).toBeInTheDocument();
+  });
 });

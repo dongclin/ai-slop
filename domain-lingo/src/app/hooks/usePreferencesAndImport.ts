@@ -6,18 +6,22 @@ import { auth } from '../../services/firebase';
 import type { CardRepository, ProgressRepository } from '../../storage/interface';
 import { formatUserError, mergeCardsById } from './helpers';
 
+export interface AppPreferencesState {
+  displayMode: DisplayMode;
+  speechRate: number;
+  onboardingSeen: boolean;
+}
+
 export function usePreferencesAndImport({
   cardRepo,
   progressRepo,
   ingestors,
   ensureSignedIn,
-  displayMode,
-  speechRate,
+  preferences,
   bookmarkedIds,
   setCards,
   setBookmarkedIds,
-  setDisplayMode,
-  setSpeechRate,
+  setPreferences,
   setStatusMessage,
   setErrorMessage,
 }: {
@@ -25,65 +29,76 @@ export function usePreferencesAndImport({
   progressRepo: ProgressRepository;
   ingestors: MaterialIngestor[];
   ensureSignedIn: () => Promise<User | null>;
-  displayMode: DisplayMode;
-  speechRate: number;
+  preferences: AppPreferencesState;
   bookmarkedIds: Set<string>;
   setCards: React.Dispatch<React.SetStateAction<Card[]>>;
   setBookmarkedIds: React.Dispatch<React.SetStateAction<Set<string>>>;
-  setDisplayMode: React.Dispatch<React.SetStateAction<DisplayMode>>;
-  setSpeechRate: React.Dispatch<React.SetStateAction<number>>;
+  setPreferences: React.Dispatch<React.SetStateAction<AppPreferencesState>>;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
   setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>;
 }) {
-  const prefsRef = useRef({ displayMode, speechRate });
+  const prefsRef = useRef(preferences);
 
   useEffect(() => {
-    prefsRef.current = { displayMode, speechRate };
-  }, [displayMode, speechRate]);
+    prefsRef.current = preferences;
+  }, [preferences]);
 
   const persistPrefs = useCallback(
     async (
       targetUser: User,
       overrides: Partial<Omit<UserPreferences, 'ownerId'>>
     ) => {
-      const latest = prefsRef.current;
-      const next: UserPreferences = {
+      const next: AppPreferencesState = {
+        displayMode: overrides.displayMode ?? prefsRef.current.displayMode,
+        speechRate: overrides.speechRate ?? prefsRef.current.speechRate,
+        onboardingSeen:
+          overrides.onboardingSeen ?? prefsRef.current.onboardingSeen,
+      };
+      prefsRef.current = next;
+      await progressRepo.savePreferences(targetUser.uid, {
         ownerId: targetUser.uid,
-        displayMode: overrides.displayMode ?? latest.displayMode,
-        speechRate: overrides.speechRate ?? latest.speechRate,
-      };
-      prefsRef.current = {
-        displayMode: next.displayMode,
-        speechRate: next.speechRate,
-      };
-      await progressRepo.savePreferences(targetUser.uid, next);
+        ...next,
+      });
     },
     [progressRepo]
   );
 
   const handleToggleDisplayMode = useCallback(
     async (mode: DisplayMode) => {
-      setDisplayMode(mode);
-      if (!auth.currentUser) return;
+      setPreferences((prev) => ({ ...prev, displayMode: mode }));
+      const targetUser = auth.currentUser;
+      if (!targetUser) return;
       try {
-        await persistPrefs(auth.currentUser, { displayMode: mode });
+        await persistPrefs(targetUser, { displayMode: mode });
       } catch (err) {
         setErrorMessage(formatUserError(err, '儲存顯示模式失敗。'));
       }
     },
-    [persistPrefs, setDisplayMode, setErrorMessage]
+    [persistPrefs, setErrorMessage, setPreferences]
   );
 
   const handleToggleSpeechRate = useCallback(async () => {
     const nextRate = prefsRef.current.speechRate === 1.0 ? 0.85 : 1.0;
-    setSpeechRate(nextRate);
-    if (!auth.currentUser) return;
+    setPreferences((prev) => ({ ...prev, speechRate: nextRate }));
+    const targetUser = auth.currentUser;
+    if (!targetUser) return;
     try {
-      await persistPrefs(auth.currentUser, { speechRate: nextRate });
+      await persistPrefs(targetUser, { speechRate: nextRate });
     } catch (err) {
       setErrorMessage(formatUserError(err, '儲存語速設定失敗。'));
     }
-  }, [persistPrefs, setErrorMessage, setSpeechRate]);
+  }, [persistPrefs, setErrorMessage, setPreferences]);
+
+  const handleDismissOnboarding = useCallback(async () => {
+    setPreferences((prev) => ({ ...prev, onboardingSeen: true }));
+    const targetUser = auth.currentUser;
+    if (!targetUser) return;
+    try {
+      await persistPrefs(targetUser, { onboardingSeen: true });
+    } catch {
+      // Optimistically dismissed for current session; never block UI on transient failure.
+    }
+  }, [persistPrefs, setPreferences]);
 
   const handleToggleBookmark = useCallback(
     async (cardId: string) => {
@@ -148,6 +163,7 @@ export function usePreferencesAndImport({
   return {
     handleToggleDisplayMode,
     handleToggleSpeechRate,
+    handleDismissOnboarding,
     handleToggleBookmark,
     handleImportPack,
   };

@@ -253,6 +253,7 @@ export class SandboxProgressRepository implements ProgressRepository {
     ownerId: 'sandbox_user',
     displayMode: 'compact',
     speechRate: 1.0,
+    onboardingSeen: false,
   };
 
   async loadProgress(_ownerId: string): Promise<ProgressSnapshot> {

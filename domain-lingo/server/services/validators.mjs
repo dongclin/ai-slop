@@ -206,14 +206,27 @@ export function sanitizePreferencesInput(raw, ownerId) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('INVALID_PREFERENCES_OBJECT');
   }
-  const displayMode = raw.displayMode === 'detail' ? 'detail' : 'compact';
-  const rawRate = Number(raw.speechRate ?? 1.0);
-  const speechRate = Number.isFinite(rawRate)
-    ? Math.min(Math.max(rawRate, 0.5), 1.5)
-    : 1.0;
-  return {
-    ownerId,
-    displayMode,
-    speechRate,
-  };
+  const out = { ownerId };
+  let validFields = 0;
+
+  if (raw.displayMode === 'compact' || raw.displayMode === 'detail') {
+    out.displayMode = raw.displayMode;
+    validFields += 1;
+  }
+  if (raw.speechRate !== undefined) {
+    const rawRate = Number(raw.speechRate);
+    if (Number.isFinite(rawRate)) {
+      out.speechRate = Math.min(Math.max(rawRate, 0.5), 1.5);
+      validFields += 1;
+    }
+  }
+  if (typeof raw.onboardingSeen === 'boolean') {
+    out.onboardingSeen = raw.onboardingSeen;
+    validFields += 1;
+  }
+
+  if (validFields === 0) {
+    throw new Error('EMPTY_PREFERENCES_UPDATE');
+  }
+  return out;
 }
