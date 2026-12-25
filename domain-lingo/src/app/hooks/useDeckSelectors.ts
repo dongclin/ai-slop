@@ -47,8 +47,8 @@ export function useDeckSelectors({
       }
       map.set(card.topic, entry);
     }
-    return Array.from(map.values()).sort((a, b) =>
-      a.topic.localeCompare(b.topic)
+    return Array.from(map.values()).sort(
+      (a, b) => b.dueCount - a.dueCount || a.topic.localeCompare(b.topic)
     );
   }, [languageFilteredCards, reviews, nowTick]);
 

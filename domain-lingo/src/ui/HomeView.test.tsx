@@ -158,4 +158,55 @@ describe('HomeView', () => {
     fireEvent.click(screen.getByRole('button', { name: /匯出目前詞庫（JSON）/ }));
     expect(onExportBackup).toHaveBeenCalledTimes(1);
   });
+
+  // Guards against topic chips wrapping into multiple noisy rows when many topics accumulate.
+  it('renders domain topic chips in a single-row horizontal scroll rail', () => {
+    const onSelectTopic = vi.fn();
+    render(
+      <HomeView
+        userEmail="alice@example.com"
+        displayMode="compact"
+        topicSummaries={[
+          { topic: 'AI Engineering', totalCount: 15, dueCount: 12, masteredCount: 3 },
+          { topic: 'System Design', totalCount: 10, dueCount: 8, masteredCount: 2 },
+          { topic: 'Product Strategy', totalCount: 9, dueCount: 5, masteredCount: 4 },
+          { topic: 'Leadership', totalCount: 7, dueCount: 2, masteredCount: 5 },
+          { topic: 'Negotiation', totalCount: 6, dueCount: 0, masteredCount: 6 },
+        ]}
+        sourceTitles={['Deck 1']}
+        activeTopic="ALL"
+        activeSource="ALL"
+        dueCount={27}
+        totalActiveCount={47}
+        bookmarkedCount={0}
+        sessionLimit={20}
+        statusMessage={null}
+        errorMessage={null}
+        needsExternalSignInUrl={null}
+        onSelectTopic={onSelectTopic}
+        onSelectSource={vi.fn()}
+        onChangeSessionLimit={vi.fn()}
+        onToggleDisplayMode={vi.fn()}
+        onStartStudy={vi.fn()}
+        onOpenVocabBook={vi.fn()}
+        onImportPack={vi.fn()}
+        onSignIn={vi.fn()}
+        onSignOut={vi.fn()}
+      />
+    );
+
+    const rail = screen.getByRole('group', { name: '領域主題篩選' });
+    expect(rail.className).toContain('flex-nowrap');
+    expect(rail.className).toContain('overflow-x-auto');
+
+    const chips = within(rail).getAllByRole('button');
+    expect(chips).toHaveLength(6); // 全部領域 + 5 topics
+    for (const chip of chips) {
+      expect(chip.className).toContain('shrink-0');
+      expect(chip.className).toContain('whitespace-nowrap');
+    }
+
+    fireEvent.click(within(rail).getByRole('button', { name: /System Design/ }));
+    expect(onSelectTopic).toHaveBeenCalledWith('System Design');
+  });
 });

@@ -97,9 +97,6 @@ export function SwipeCardLearnFront({
   return (
     <div className="relative z-20 my-5 flex flex-1 flex-col justify-center gap-4">
       <div>
-        <p className="mb-1.5 text-xs font-semibold tracking-wider text-sky-700 uppercase dark:text-sky-400">
-          💬 先看懂原句，下次再考挖空
-        </p>
         <h2 className="text-lg leading-snug font-bold text-zinc-900 dark:text-zinc-100">
           {card.scenarioZh}
         </h2>
@@ -146,9 +143,6 @@ export function SwipeCardRecallFront({
   return (
     <div className="relative z-20 my-5 flex flex-1 flex-col justify-center gap-4">
       <div>
-        <p className="mb-1.5 text-xs font-semibold tracking-wider text-amber-700 uppercase dark:text-amber-400">
-          💬 想表達的情境
-        </p>
         <h2 className="text-xl leading-snug font-bold text-zinc-900 dark:text-zinc-100">
           {card.scenarioZh}
         </h2>

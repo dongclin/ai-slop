@@ -412,7 +412,10 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
       />
     );
 
-    expect(screen.getByText(/首次學習/)).toBeInTheDocument();
+    expect(screen.queryByText(/首次學習/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/先看懂原句/)).not.toBeInTheDocument();
+    const learnXpBar = screen.getByRole('progressbar', { name: '新卡' });
+    expect(learnXpBar).toHaveAttribute('aria-valuenow', '0');
     expect(screen.getAllByText(card.answerPhrase).length).toBeGreaterThanOrEqual(2);
 
     // 2. Learned card (box >= 1) -> Recall stage with 2-step hint ladder (plainEn -> first letters)
@@ -607,10 +610,15 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
       />
     );
 
-    expect(screen.getByText(/首次學習/)).toBeInTheDocument();
-    expect(screen.getByText('新卡')).toBeInTheDocument();
+    // Unseen card in auto mode -> Learn stage + 0% XP bar (no verbose text pills)
+    expect(screen.queryByText(/首次學習/)).not.toBeInTheDocument();
+    expect(screen.queryByText('新卡')).not.toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: '新卡' })).toHaveAttribute(
+      'aria-valuenow',
+      '0'
+    );
 
-    // 2. Mid-weight card (45% rising) in auto mode -> automatically renders 4-choice Quiz + "熟練 45% ↑"
+    // 2. Mid-weight card (45% rising) in auto mode -> automatically renders 4-choice Quiz + 45% XP bar
     rerender(
       <StudyView
         queue={[card]}
@@ -638,9 +646,12 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     );
 
     expect(screen.getAllByTestId('quiz-option')).toHaveLength(4);
-    expect(screen.getByText('熟練 45% ↑')).toBeInTheDocument();
+    expect(screen.queryByText(/四選一/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: '熟練 45% ↑' })
+    ).toHaveAttribute('aria-valuenow', '45');
 
-    // 3. High-weight card (75% rising) in auto mode -> Recall cloze swipe + "熟練 75% ↑"
+    // 3. High-weight card (75% rising) in auto mode -> Recall cloze swipe + 75% XP bar
     rerender(
       <StudyView
         queue={[card]}
@@ -668,6 +679,9 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     );
 
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
-    expect(screen.getByText('熟練 75% ↑')).toBeInTheDocument();
+    expect(screen.queryByText(/挖空輸出/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: '熟練 75% ↑' })
+    ).toHaveAttribute('aria-valuenow', '75');
   });
 });

@@ -1,6 +1,9 @@
-import { Check, Copy, FileJson, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, FileJson, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import {
+  AI_LAUNCHERS,
+  type AiLauncherConfig,
+  buildAiLauncherUrl,
   buildExternalAiPrompt,
   DEFAULT_PROMPT_TOPIC,
   PRESET_TOPICS,
@@ -48,6 +51,7 @@ export function ImportDrawer({
 
   const [rawText, setRawText] = useState('');
   const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [launchNotice, setLaunchNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -78,6 +82,7 @@ export function ImportDrawer({
     setWarnings([]);
     setImportedCount(null);
     setCopiedPrompt(false);
+    setLaunchNotice(null);
     onClose();
   };
 
@@ -91,11 +96,31 @@ export function ImportDrawer({
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(promptText);
       }
+      setLaunchNotice(null);
       setCopiedPrompt(true);
       window.setTimeout(() => setCopiedPrompt(false), 2400);
     } catch {
       setLocalError('無法自動存取剪貼簿，請手動授權剪貼簿權限後重試。');
     }
+  };
+
+  const handleLaunchAi = (launcher: AiLauncherConfig) => {
+    const promptText = buildExternalAiPrompt(
+      youtubeUrl,
+      promptCardCount,
+      promptTopic
+    );
+    const { url, prefilled } = buildAiLauncherUrl(launcher, promptText);
+    // Call window.open synchronously within the user gesture so iOS Safari does not block it.
+    window.open(url, '_blank', 'noopener,noreferrer');
+    if (navigator.clipboard?.writeText) {
+      void navigator.clipboard.writeText(promptText).catch(() => {});
+    }
+    setLaunchNotice(
+      prefilled
+        ? `已開啟 ${launcher.label} 並預填 Prompt（同時已複製備援）`
+        : `已複製 Prompt，到 ${launcher.label} 貼上即可`
+    );
   };
 
   const handleJsonSubmit = async () => {
@@ -154,38 +179,19 @@ export function ImportDrawer({
         </div>
 
         <div className="space-y-4">
-          {/* Step 1: Copy External AI Prompt */}
-          <div className="space-y-2.5 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/35">
+          {/* Step 1: Copy Prompt or 1-Click Open External AI */}
+          <div className="space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/35">
             <span className="block text-xs font-bold text-emerald-950 dark:text-emerald-200">
-              ① 複製 AI Prompt（貼給 Gemini / ChatGPT）
+              ① 產生並帶入 AI Prompt
             </span>
 
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={youtubeUrl}
-                onChange={(e) => setYoutubeUrl(e.target.value)}
-                placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
-                className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-2.5 py-2 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
-              />
-              <button
-                type="button"
-                onClick={() => void handleCopyPrompt()}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-emerald-600 px-3.5 py-2 text-[11px] font-bold text-white transition hover:bg-emerald-700 active:scale-95"
-              >
-                {copiedPrompt ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" />
-                    已複製
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    複製 Prompt
-                  </>
-                )}
-              </button>
-            </div>
+            <input
+              type="url"
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
+              className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
+            />
 
             {/* Unified Topic Tag Picker */}
             <div>
@@ -274,6 +280,50 @@ export function ImportDrawer({
                   </button>
                 ))}
               </div>
+            </div>
+
+            {/* Primary Copy + 1-Click AI Launchers */}
+            <div className="space-y-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => void handleCopyPrompt()}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700 active:scale-[0.99]"
+              >
+                {copiedPrompt ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    已複製 Prompt
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    複製 Prompt
+                  </>
+                )}
+              </button>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {AI_LAUNCHERS.map((launcher) => (
+                  <button
+                    key={launcher.id}
+                    type="button"
+                    onClick={() => handleLaunchAi(launcher)}
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-200/90 bg-white px-2 py-2 text-[11px] font-semibold text-emerald-950 transition hover:bg-emerald-100/60 active:scale-[0.98] dark:border-emerald-800/70 dark:bg-zinc-900 dark:text-emerald-200 dark:hover:bg-emerald-950/70"
+                  >
+                    <span>{launcher.label}</span>
+                    <ExternalLink className="h-3 w-3 opacity-65" />
+                  </button>
+                ))}
+              </div>
+
+              {launchNotice && (
+                <p
+                  role="status"
+                  className="text-center text-[11px] font-medium text-emerald-800 dark:text-emerald-300"
+                >
+                  {launchNotice}
+                </p>
+              )}
             </div>
           </div>
 

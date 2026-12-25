@@ -82,4 +82,38 @@ describe('ImportDrawer', () => {
       expect(copied).toContain('萃取出 10 張');
     });
   });
+
+  // Guards 1-click AI launcher hybrid flow: Gemini copies + opens bare web app (no ?q= support), while ChatGPT and AI Studio copy backup + prefill query params.
+  it('supports 1-click Copy + Open launchers for Gemini, ChatGPT, and AI Studio', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    Object.assign(navigator, { clipboard: { writeText } });
+
+    try {
+      render(<ImportDrawer open={true} onClose={vi.fn()} onImport={vi.fn()} />);
+
+      fireEvent.click(screen.getByRole('button', { name: /Gemini/ }));
+      expect(openSpy).toHaveBeenLastCalledWith(
+        'https://gemini.google.com/app',
+        '_blank',
+        'noopener,noreferrer'
+      );
+      expect(screen.getByRole('status')).toHaveTextContent(/Gemini/);
+      expect(writeText).toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: /ChatGPT/ }));
+      const chatgptUrl = openSpy.mock.calls.at(-1)?.[0] as string;
+      expect(chatgptUrl).toMatch(/^https:\/\/chatgpt\.com\/\?q=/);
+      expect(decodeURIComponent(chatgptUrl)).toContain('"topic": "AI Engineering"');
+
+      fireEvent.click(screen.getByRole('button', { name: /AI Studio/ }));
+      const studioUrl = openSpy.mock.calls.at(-1)?.[0] as string;
+      expect(studioUrl).toMatch(
+        /^https:\/\/aistudio\.google\.com\/prompts\/new_chat\?prompt=/
+      );
+      expect(decodeURIComponent(studioUrl)).toContain('"topic": "AI Engineering"');
+    } finally {
+      openSpy.mockRestore();
+    }
+  });
 });

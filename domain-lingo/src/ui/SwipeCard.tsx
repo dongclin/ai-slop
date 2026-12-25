@@ -1,9 +1,9 @@
-import { RotateCw, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { CardStage, MasteryBadgeInfo } from '../domain/scaffolding';
 import type { Card, DisplayMode, SwipeOutcome } from '../domain/types';
 import { type SwipeFeedback, useSwipeGesture } from './hooks/useSwipeGesture';
-import { masteryBadgeClass } from './masteryBadgeStyle';
+import { MasteryXpBar } from './MasteryXpBar';
 import {
   SwipeCardBack,
   SwipeCardLearnFront,
@@ -154,31 +154,12 @@ export function SwipeCard({
       </div>
 
       {/* Card Meta Top */}
-      <div className="relative z-20 flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center whitespace-nowrap rounded-full bg-stone-100/90 px-2.5 py-1 text-[11px] font-semibold text-stone-700 dark:bg-zinc-800 dark:text-zinc-300">
+      <div className="relative z-20 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="truncate text-xs font-semibold text-stone-500 dark:text-zinc-400">
             {card.topic}
           </span>
-          {!flipped && (
-            <span
-              className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${
-                stage === 'learn'
-                  ? 'bg-sky-50 text-sky-700 ring-sky-200/80 dark:bg-sky-950/60 dark:text-sky-300 dark:ring-sky-800/70'
-                  : 'bg-amber-50 text-amber-800 ring-amber-200/80 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800/70'
-              }`}
-            >
-              {stage === 'learn' ? '🌱 首次學習' : '🎯 挖空輸出'}
-            </span>
-          )}
-          {masteryBadge && (
-            <span
-              className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[10px] font-semibold ${masteryBadgeClass(
-                masteryBadge.trend
-              )}`}
-            >
-              {masteryBadge.label}
-            </span>
-          )}
+          {masteryBadge && <MasteryXpBar badge={masteryBadge} />}
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
@@ -186,19 +167,11 @@ export function SwipeCard({
             <button
               type="button"
               onClick={onToggleStage}
-              className="shrink-0 whitespace-nowrap rounded-full border border-stone-200 bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-600 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+              className="shrink-0 whitespace-nowrap rounded-full border border-stone-200/80 bg-white/80 px-2.5 py-1 text-[11px] font-medium text-stone-500 transition hover:bg-stone-50 hover:text-zinc-800 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-400 dark:hover:bg-zinc-700 dark:hover:text-zinc-200"
             >
               {stage === 'learn' ? '切挖空' : '看原句'}
             </button>
           )}
-
-          <span
-            title={flipped ? '點擊翻回正面' : '點擊翻看背面'}
-            aria-hidden="true"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-200/80 bg-white/70 text-stone-400 dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-400"
-          >
-            <RotateCw className="h-3.5 w-3.5" />
-          </span>
 
           {onToggleBookmark && (
             <button

@@ -8,6 +8,43 @@ export const DEFAULT_PROMPT_TOPIC = PRESET_TOPICS[0];
 
 export type PromptCardCount = 'auto' | number;
 
+export type AiLauncherId = 'gemini' | 'chatgpt' | 'aistudio';
+
+export interface AiLauncherConfig {
+  id: AiLauncherId;
+  label: string;
+  baseUrl: string;
+  queryParam?: string;
+}
+
+export const AI_LAUNCHERS: readonly AiLauncherConfig[] = [
+  { id: 'gemini', label: 'Gemini', baseUrl: 'https://gemini.google.com/app' },
+  { id: 'chatgpt', label: 'ChatGPT', baseUrl: 'https://chatgpt.com/', queryParam: 'q' },
+  {
+    id: 'aistudio',
+    label: 'AI Studio',
+    baseUrl: 'https://aistudio.google.com/prompts/new_chat',
+    queryParam: 'prompt',
+  },
+] as const;
+
+// Stay safely below typical 8 KB URL/proxy header limits while fitting default CJK prompts (~6.8 KB encoded).
+const MAX_PREFILL_URL_LENGTH = 7800;
+
+export function buildAiLauncherUrl(
+  launcher: AiLauncherConfig,
+  promptText: string
+): { url: string; prefilled: boolean } {
+  if (!launcher.queryParam) {
+    return { url: launcher.baseUrl, prefilled: false };
+  }
+  const candidate = `${launcher.baseUrl}?${launcher.queryParam}=${encodeURIComponent(promptText)}`;
+  if (candidate.length > MAX_PREFILL_URL_LENGTH) {
+    return { url: launcher.baseUrl, prefilled: false };
+  }
+  return { url: candidate, prefilled: true };
+}
+
 export function buildExternalAiPrompt(
   youtubeUrl = '',
   cardCount: PromptCardCount = 'auto',

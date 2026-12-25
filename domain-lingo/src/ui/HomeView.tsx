@@ -287,48 +287,58 @@ export function HomeView({
             <span className="text-xs text-stone-400 dark:text-zinc-500">共 {totalActiveCount} 張</span>
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onSelectTopic('ALL');
-                onSelectSource('ALL');
-              }}
-              className={`rounded-full px-3.5 py-2 text-xs font-semibold transition ${
-                activeTopic === 'ALL'
-                  ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
-                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
-              }`}
+          <div className="relative -mx-1 px-1">
+            <div
+              role="group"
+              aria-label="領域主題篩選"
+              className="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 pr-7"
             >
-              全部領域
-            </button>
-
-            {topicSummaries.map((item) => (
               <button
-                key={item.topic}
                 type="button"
                 onClick={() => {
-                  onSelectTopic(item.topic);
+                  onSelectTopic('ALL');
                   onSelectSource('ALL');
                 }}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition ${
-                  activeTopic === item.topic
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition ${
+                  activeTopic === 'ALL'
                     ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
                     : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
                 }`}
               >
-                <span>{item.topic}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                全部領域
+              </button>
+
+              {topicSummaries.map((item) => (
+                <button
+                  key={item.topic}
+                  type="button"
+                  onClick={() => {
+                    onSelectTopic(item.topic);
+                    onSelectSource('ALL');
+                  }}
+                  className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold transition ${
                     activeTopic === item.topic
-                      ? 'bg-zinc-700 text-zinc-100 dark:bg-zinc-300 dark:text-zinc-900'
-                      : 'bg-stone-100 text-stone-500 dark:bg-zinc-800 dark:text-zinc-400'
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800'
                   }`}
                 >
-                  {item.dueCount}
-                </span>
-              </button>
-            ))}
+                  <span>{item.topic}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                      activeTopic === item.topic
+                        ? 'bg-zinc-700 text-zinc-100 dark:bg-zinc-300 dark:text-zinc-900'
+                        : 'bg-stone-100 text-stone-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    }`}
+                  >
+                    {item.dueCount}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#F6F4EE] to-transparent dark:from-[#121210]"
+            />
           </div>
         </section>
       )}
@@ -388,7 +398,7 @@ export function HomeView({
           </a>
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
-          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.7.0'}
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.8.0'}
           {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>
