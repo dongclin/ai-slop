@@ -20,19 +20,26 @@ export function MasteryXpBar({ badge }: { badge: MasteryBadgeInfo }) {
 
   return (
     <span
-      role="progressbar"
-      aria-label={badge.label}
-      aria-valuenow={clamped}
-      aria-valuemin={0}
-      aria-valuemax={100}
       title={badge.label}
-      data-trend={badge.trend}
-      className="relative inline-flex h-1.5 w-14 shrink-0 overflow-hidden rounded-full bg-stone-200/85 ring-1 ring-inset ring-stone-300/45 sm:w-16 dark:bg-zinc-800 dark:ring-zinc-700/70"
+      className="inline-flex shrink-0 items-center gap-1.5"
     >
+      <span className="text-[10px] font-bold tracking-wider text-stone-400 uppercase dark:text-zinc-500">
+        EXP
+      </span>
       <span
-        style={{ width: `${fillPct}%` }}
-        className={`h-full rounded-full transition-all duration-300 ${xpFillTone(badge.trend)}`}
-      />
+        role="progressbar"
+        aria-label={badge.label}
+        aria-valuenow={clamped}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        data-trend={badge.trend}
+        className="relative inline-flex h-1.5 w-16 overflow-hidden rounded-full bg-stone-200/85 ring-1 ring-inset ring-stone-300/45 dark:bg-zinc-800 dark:ring-zinc-700/70"
+      >
+        <span
+          style={{ width: `${fillPct}%` }}
+          className={`h-full rounded-full transition-all duration-300 ${xpFillTone(badge.trend)}`}
+        />
+      </span>
     </span>
   );
 }

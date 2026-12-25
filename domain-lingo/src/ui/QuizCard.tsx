@@ -74,10 +74,7 @@ export function QuizCard({
     <div className="flex min-h-[440px] w-full flex-col justify-between rounded-[28px] border border-stone-200/90 bg-white p-5 shadow-[0_14px_38px_-14px_rgba(24,24,27,0.16)] dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-[0_18px_42px_-14px_rgba(0,0,0,0.65)]">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-xs font-semibold text-stone-500 dark:text-zinc-400">
-            {card.topic}
-          </span>
+        <div className="flex min-w-0 items-center">
           {masteryBadge && <MasteryXpBar badge={masteryBadge} />}
         </div>
 
@@ -247,6 +244,14 @@ export function QuizCard({
           </button>
         </div>
       )}
+
+      {/* Quiet Topic Footer */}
+      <div
+        data-testid="card-topic-footer"
+        className="pt-3 text-[11px] font-medium text-stone-400 dark:text-zinc-500"
+      >
+        <span className="block truncate">{card.topic}</span>
+      </div>
     </div>
   );
 }

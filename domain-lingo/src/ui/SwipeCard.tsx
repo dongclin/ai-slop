@@ -155,10 +155,7 @@ export function SwipeCard({
 
       {/* Card Meta Top */}
       <div className="relative z-20 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-xs font-semibold text-stone-500 dark:text-zinc-400">
-            {card.topic}
-          </span>
+        <div className="flex min-w-0 items-center">
           {masteryBadge && <MasteryXpBar badge={masteryBadge} />}
         </div>
 
@@ -218,6 +215,14 @@ export function SwipeCard({
           onSetHintLevel={setHintLevel}
         />
       )}
+
+      {/* Quiet Topic Footer */}
+      <div
+        data-testid="card-topic-footer"
+        className="relative z-20 pt-2 text-[11px] font-medium text-stone-400 dark:text-zinc-500"
+      >
+        <span className="block truncate">{card.topic}</span>
+      </div>
     </div>
   );
 }

@@ -610,15 +610,17 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
       />
     );
 
-    // Unseen card in auto mode -> Learn stage + 0% XP bar (no verbose text pills)
+    // Unseen card in auto mode -> Learn stage + 0% EXP bar + topic in bottom footer
     expect(screen.queryByText(/首次學習/)).not.toBeInTheDocument();
     expect(screen.queryByText('新卡')).not.toBeInTheDocument();
+    expect(screen.getByText('EXP')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: '新卡' })).toHaveAttribute(
       'aria-valuenow',
       '0'
     );
+    expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
 
-    // 2. Mid-weight card (45% rising) in auto mode -> automatically renders 4-choice Quiz + 45% XP bar
+    // 2. Mid-weight card (45% rising) in auto mode -> automatically renders 4-choice Quiz + 45% EXP bar + bottom topic
     rerender(
       <StudyView
         queue={[card]}
@@ -647,11 +649,13 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
 
     expect(screen.getAllByTestId('quiz-option')).toHaveLength(4);
     expect(screen.queryByText(/四選一/)).not.toBeInTheDocument();
+    expect(screen.getByText('EXP')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: '熟練 45% ↑' })
     ).toHaveAttribute('aria-valuenow', '45');
+    expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
 
-    // 3. High-weight card (75% rising) in auto mode -> Recall cloze swipe + 75% XP bar
+    // 3. High-weight card (75% rising) in auto mode -> Recall cloze swipe + 75% EXP bar + bottom topic
     rerender(
       <StudyView
         queue={[card]}
@@ -680,8 +684,10 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
 
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
     expect(screen.queryByText(/挖空輸出/)).not.toBeInTheDocument();
+    expect(screen.getByText('EXP')).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: '熟練 75% ↑' })
     ).toHaveAttribute('aria-valuenow', '75');
+    expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
   });
 });
