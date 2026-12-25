@@ -39,6 +39,7 @@ export function useAuthBootstrap({
   onApplyPreferences: (prefs: {
     displayMode: DisplayMode;
     speechRate: number;
+    onboardingSeen?: boolean;
   }) => void;
   onSetNowTick: (now: number) => void;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
@@ -48,6 +49,7 @@ export function useAuthBootstrap({
     isSandboxMode() ? SANDBOX_USER : null
   );
   const [authReady, setAuthReady] = useState(() => isSandboxMode());
+  const [bootstrapReady, setBootstrapReady] = useState(() => isSandboxMode());
   const [accessDenied, setAccessDenied] = useState(false);
   const [loadingAccount, setLoadingAccount] = useState(false);
   const [needsExternalSignInUrl, setNeedsExternalSignInUrl] = useState<string | null>(
@@ -70,13 +72,14 @@ export function useAuthBootstrap({
 
   useEffect(() => {
     let cancelled = false;
+    let bootstrapSeq = 0;
 
-    const hydrateLocalRepos = async (uid: string) => {
+    const hydrateLocalRepos = async (uid: string, seq: number) => {
       const [cards, progress] = await Promise.all([
         cardRepo.loadCards ? cardRepo.loadCards(uid) : Promise.resolve(null),
         progressRepo.loadProgress ? progressRepo.loadProgress(uid) : Promise.resolve(null),
       ]);
-      if (cancelled) return;
+      if (cancelled || seq !== bootstrapSeq) return;
       if (cards) onApplyCards(cards);
       if (progress) {
         onApplyReviews(progress.reviews);
@@ -85,15 +88,18 @@ export function useAuthBootstrap({
           onApplyPreferences({
             displayMode: progress.preferences.displayMode,
             speechRate: progress.preferences.speechRate || 1.0,
+            onboardingSeen: progress.preferences.onboardingSeen === true,
           });
         }
       }
+      setBootstrapReady(true);
     };
 
     if (isSandboxMode()) {
       setUser(SANDBOX_USER);
       setAuthReady(true);
-      void hydrateLocalRepos(SANDBOX_USER.uid);
+      const seq = ++bootstrapSeq;
+      void hydrateLocalRepos(SANDBOX_USER.uid, seq);
       return () => {
         cancelled = true;
       };
@@ -105,7 +111,9 @@ export function useAuthBootstrap({
       : (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 
     const unsubAuth = subscribeAuth((nextUser) => {
+      const seq = ++bootstrapSeq;
       onResetAccountState();
+      setBootstrapReady(false);
       if (!nextUser && preserveDeniedOnSignOut) {
         preserveDeniedOnSignOut = false;
       } else {
@@ -120,8 +128,8 @@ export function useAuthBootstrap({
       }
 
       if (cardRepo.loadCards || progressRepo.loadProgress) {
-        void hydrateLocalRepos(nextUser.uid).catch((err) => {
-          if (!cancelled) {
+        void hydrateLocalRepos(nextUser.uid, seq).catch((err) => {
+          if (!cancelled && seq === bootstrapSeq) {
             setErrorMessage(formatUserError(err, '讀取個人資料失敗，請稍後再試。'));
           }
         });
@@ -133,7 +141,7 @@ export function useAuthBootstrap({
       void zeroTrustApi
         .bootstrap()
         .then((data) => {
-          if (cancelled) return;
+          if (cancelled || seq !== bootstrapSeq) return;
           onApplyCards(data.cards);
           const revMap = new Map<string, ReviewRecord>();
           for (const r of data.reviews) revMap.set(r.cardId, r);
@@ -143,11 +151,13 @@ export function useAuthBootstrap({
             onApplyPreferences({
               displayMode: data.preferences.displayMode,
               speechRate: data.preferences.speechRate || 1.0,
+              onboardingSeen: data.preferences.onboardingSeen === true,
             });
           }
+          setBootstrapReady(true);
         })
         .catch(async (err) => {
-          if (cancelled) return;
+          if (cancelled || seq !== bootstrapSeq) return;
           if (err instanceof ApiError && err.status === 403) {
             preserveDeniedOnSignOut = true;
             setAccessDenied(true);
@@ -160,7 +170,7 @@ export function useAuthBootstrap({
           );
         })
         .finally(() => {
-          if (!cancelled) setLoadingAccount(false);
+          if (!cancelled && seq === bootstrapSeq) setLoadingAccount(false);
         });
     });
 
@@ -218,6 +228,7 @@ export function useAuthBootstrap({
   return {
     user,
     authReady,
+    bootstrapReady,
     accessDenied,
     loadingAccount,
     needsExternalSignInUrl,

@@ -9,7 +9,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
   CardLanguage,
   DisplayMode,
@@ -23,6 +23,9 @@ import { SourceListSection } from './home/SourceListSection';
 
 const ImportDrawer = lazy(() =>
   import('./ImportDrawer').then((m) => ({ default: m.ImportDrawer }))
+);
+const OnboardingTour = lazy(() =>
+  import('./OnboardingTour').then((m) => ({ default: m.OnboardingTour }))
 );
 
 export function HomeView({
@@ -60,6 +63,9 @@ export function HomeView({
   onArchiveSource,
   onDeleteSource,
   onRenameSource,
+  onboardingSeen = true,
+  onboardingReady = true,
+  onDismissOnboarding,
   onSignIn,
   onSignOut,
 }: {
@@ -97,10 +103,29 @@ export function HomeView({
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
   onDeleteSource?: (sourceTitle: string) => void;
   onRenameSource?: (oldTitle: string, newTitle: string) => Promise<boolean>;
+  onboardingSeen?: boolean;
+  onboardingReady?: boolean;
+  onDismissOnboarding?: () => void;
   onSignIn: () => void;
   onSignOut: () => void;
 }) {
   const [importOpen, setImportOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  const isAuthorizedSession = Boolean(userEmail || localPlayerMode) && !accessDenied;
+  const showOnboardingInvite =
+    isAuthorizedSession && !isHydrating && onboardingReady && !onboardingSeen;
+
+  useEffect(() => {
+    setTourOpen(false);
+  }, [userEmail, accessDenied, localPlayerMode]);
+
+  const handleCloseTour = useCallback(() => {
+    setTourOpen(false);
+    if (!onboardingSeen && onboardingReady) {
+      onDismissOnboarding?.();
+    }
+  }, [onboardingReady, onboardingSeen, onDismissOnboarding]);
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-4 pb-8 safe-top safe-bottom">
@@ -242,6 +267,33 @@ export function HomeView({
         </div>
       )}
 
+      {/* First-Login Opt-In Onboarding Invite Strip */}
+      {showOnboardingInvite && (
+        <div className="mb-3 flex items-center justify-between gap-2 rounded-2xl border border-stone-200/90 bg-white px-3.5 py-2.5 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
+          <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-xs font-medium text-zinc-700 dark:text-zinc-200">
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            <span className="truncate">第一次用？30 秒看懂玩法</span>
+          </span>
+          <div className="flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setTourOpen(true)}
+              className="rounded-full bg-zinc-900 px-3 py-1 text-[11px] font-bold text-white transition hover:bg-zinc-800 active:scale-95 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
+            >
+              開始導覽
+            </button>
+            <button
+              type="button"
+              aria-label="略過導覽"
+              onClick={() => onDismissOnboarding?.()}
+              className="inline-flex h-6 w-6 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-600 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-300"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Hero Study Card / Empty State */}
       <HomeHeroCard
         userEmail={localPlayerMode ? 'local-player' : userEmail}
@@ -266,7 +318,7 @@ export function HomeView({
       />
 
       {/* Primary Add Material Action (single source of truth across Cloud Run & Local Player) */}
-      {(userEmail || localPlayerMode) && !accessDenied && totalActiveCount > 0 && (
+      {isAuthorizedSession && totalActiveCount > 0 && (
         <button
           type="button"
           onClick={() => setImportOpen(true)}
@@ -396,9 +448,21 @@ export function HomeView({
           >
             Google 隱私權政策
           </a>
+          {isAuthorizedSession && (
+            <>
+              <span>·</span>
+              <button
+                type="button"
+                onClick={() => setTourOpen(true)}
+                className="underline hover:text-stone-600 dark:hover:text-zinc-300"
+              >
+                使用導覽
+              </button>
+            </>
+          )}
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
-          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.8.1'}
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.9.0'}
           {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>
@@ -410,6 +474,17 @@ export function HomeView({
             existingTopics={topicSummaries.map((t) => t.topic)}
             onClose={() => setImportOpen(false)}
             onImport={onImportPack}
+          />
+        </Suspense>
+      )}
+
+      {tourOpen && (
+        <Suspense fallback={null}>
+          <OnboardingTour
+            open={tourOpen}
+            hasCards={totalActiveCount > 0}
+            onClose={handleCloseTour}
+            onOpenImport={() => setImportOpen(true)}
           />
         </Suspense>
       )}

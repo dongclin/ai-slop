@@ -98,7 +98,7 @@ export const zeroTrustApi = {
   },
 
   savePreferences(
-    prefs: Omit<UserPreferences, 'ownerId'>
+    prefs: Partial<Omit<UserPreferences, 'ownerId'>>
   ): Promise<{ ok: boolean }> {
     return apiFetch('/api/preferences', {
       method: 'PUT',

@@ -273,4 +273,58 @@ describe('Zero-Trust Red-Team Attack Suite', () => {
     expect(afterDelete.body.bookmarkedIds).toEqual([]);
     expect(afterDelete.body.reviews).toEqual([]);
   });
+
+  // Guards /api/preferences + /api/bootstrap: true partial merge without clobbering, ownerId spoofing & unknown-key stripping, type-confusion rejection, and tenant isolation.
+  it('5. Hardens /api/preferences against spoofing, type confusion, partial-merge clobbering, and tenant leaks', async () => {
+    // 1. Type confusion / empty valid fields -> rejected 400
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({ onboardingSeen: 'true', isAdmin: true })
+      .expect(400);
+
+    // 2. Save displayMode + speechRate with spoofed ownerId and unknown field
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({
+        ownerId: 'uid_friend',
+        displayMode: 'detail',
+        speechRate: 0.85,
+        isAdmin: true,
+      })
+      .expect(200);
+
+    // 3. Partial { onboardingSeen: true } update must NOT clobber displayMode/speechRate
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({ onboardingSeen: true })
+      .expect(200);
+
+    // 4. Subsequent partial update omitting onboardingSeen must NOT wipe onboardingSeen
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({ displayMode: 'compact' })
+      .expect(200);
+
+    const ownerBoot = await request(app)
+      .get('/api/bootstrap')
+      .set('Authorization', 'Bearer tok-owner')
+      .expect(200);
+    expect(ownerBoot.body.preferences).toEqual({
+      ownerId: 'uid_owner',
+      displayMode: 'compact',
+      speechRate: 0.85,
+      onboardingSeen: true,
+    });
+
+    // Friend's doc was never touched by Owner's spoofed ownerId
+    const friendBoot = await request(app)
+      .get('/api/bootstrap')
+      .set('Authorization', 'Bearer tok-friend')
+      .expect(200);
+    expect(friendBoot.body.preferences).toBeNull();
+  });
 });

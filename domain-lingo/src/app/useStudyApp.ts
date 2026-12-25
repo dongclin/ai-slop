@@ -9,11 +9,20 @@ import { getAppContainer } from './container';
 import { formatUserError, type UndoSnapshot } from './hooks/helpers';
 import { useAuthBootstrap } from './hooks/useAuthBootstrap';
 import { useDeckSelectors } from './hooks/useDeckSelectors';
-import { usePreferencesAndImport } from './hooks/usePreferencesAndImport';
+import {
+  type AppPreferencesState,
+  usePreferencesAndImport,
+} from './hooks/usePreferencesAndImport';
 import { useSourceActions } from './hooks/useSourceActions';
 import { useStudySession } from './hooks/useStudySession';
 
 export { formatUserError, type UndoSnapshot };
+
+const DEFAULT_PREFERENCES: AppPreferencesState = {
+  displayMode: 'compact',
+  speechRate: 1.0,
+  onboardingSeen: false,
+};
 
 export function useStudyApp() {
   const container = useMemo(() => getAppContainer(), []);
@@ -21,9 +30,9 @@ export function useStudyApp() {
   const [cards, setCards] = useState<Card[]>([]);
   const [reviews, setReviews] = useState<Map<string, ReviewRecord>>(new Map());
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
-  const [displayMode, setDisplayMode] = useState<DisplayMode>('compact');
+  const [preferences, setPreferences] =
+    useState<AppPreferencesState>(DEFAULT_PREFERENCES);
   const [studyMode, setStudyMode] = useState<StudyMode>('auto');
-  const [speechRate, setSpeechRate] = useState<number>(1.0);
 
   const [activeTopic, setActiveTopic] = useState<string>('ALL');
   const [activeSource, setActiveSource] = useState<string>('ALL');
@@ -40,6 +49,7 @@ export function useStudyApp() {
     setCards([]);
     setReviews(new Map());
     setBookmarkedIds(new Set());
+    setPreferences(DEFAULT_PREFERENCES);
     setActiveTopic('ALL');
     setActiveSource('ALL');
     resetSessionRef.current();
@@ -49,9 +59,16 @@ export function useStudyApp() {
   }, []);
 
   const handleApplyPreferences = useCallback(
-    (prefs: { displayMode: DisplayMode; speechRate: number }) => {
-      setDisplayMode(prefs.displayMode);
-      setSpeechRate(prefs.speechRate);
+    (prefs: {
+      displayMode: DisplayMode;
+      speechRate: number;
+      onboardingSeen?: boolean;
+    }) => {
+      setPreferences({
+        displayMode: prefs.displayMode,
+        speechRate: prefs.speechRate,
+        onboardingSeen: prefs.onboardingSeen === true,
+      });
     },
     []
   );
@@ -86,7 +103,7 @@ export function useStudyApp() {
     activeTopic,
     activeSource,
     sessionLimit,
-    speechRate,
+    speechRate: preferences.speechRate,
     scheduler: container.scheduler,
     speech: container.speech,
     progressRepo: container.progressRepo,
@@ -103,13 +120,11 @@ export function useStudyApp() {
     progressRepo: container.progressRepo,
     ingestors: container.ingestors,
     ensureSignedIn: authState.ensureSignedIn,
-    displayMode,
-    speechRate,
+    preferences,
     bookmarkedIds,
     setCards,
     setBookmarkedIds,
-    setDisplayMode,
-    setSpeechRate,
+    setPreferences,
     setStatusMessage,
     setErrorMessage,
   });
@@ -134,6 +149,7 @@ export function useStudyApp() {
   return {
     user: authState.user,
     authReady: authState.authReady,
+    bootstrapReady: authState.bootstrapReady,
     accessDenied: authState.accessDenied,
     loadingAccount: authState.loadingAccount,
     needsExternalSignInUrl: authState.needsExternalSignInUrl,
@@ -142,10 +158,11 @@ export function useStudyApp() {
     cards,
     reviews,
     bookmarkedIds,
-    displayMode,
+    displayMode: preferences.displayMode,
     studyMode,
     setStudyMode,
-    speechRate,
+    speechRate: preferences.speechRate,
+    onboardingSeen: preferences.onboardingSeen,
     activeTopic,
     setActiveTopic,
     activeSource,

@@ -55,6 +55,7 @@ export interface UserPreferences {
   ownerId: string;
   displayMode: DisplayMode;
   speechRate: number;
+  onboardingSeen?: boolean;
 }
 
 export interface TopicSummary {

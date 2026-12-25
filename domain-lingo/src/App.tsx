@@ -168,6 +168,9 @@ export function App() {
         onArchiveSource={(title, archived) => void app.handleArchiveSource(title, archived)}
         onDeleteSource={(title) => void app.handleDeleteSource(title)}
         onRenameSource={(oldTitle, newTitle) => app.handleRenameSource(oldTitle, newTitle)}
+        onboardingSeen={app.onboardingSeen}
+        onboardingReady={app.bootstrapReady}
+        onDismissOnboarding={() => void app.handleDismissOnboarding()}
         onSignIn={() => void app.handleSignInClick()}
         onSignOut={() => void app.handleSignOutClick()}
       />
