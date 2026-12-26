@@ -75,6 +75,8 @@ describe('SandboxCardRepository custom deck injection', () => {
 
     const repo = new SandboxCardRepository();
     const prog = new SandboxProgressRepository();
+    const initialProgress = await prog.loadProgress('sandbox_user');
+    expect(initialProgress.preferences?.displayMode).toBe('detail');
     await repo.upsertCards('sandbox_user', [
       {
         ...SANDBOX_SEED_CARDS[0],

@@ -251,7 +251,7 @@ export class SandboxProgressRepository implements ProgressRepository {
   );
   private prefs: UserPreferences = {
     ownerId: 'sandbox_user',
-    displayMode: 'compact',
+    displayMode: 'detail',
     speechRate: 1.0,
     onboardingSeen: false,
   };

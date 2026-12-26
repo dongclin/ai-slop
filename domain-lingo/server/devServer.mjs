@@ -108,7 +108,7 @@ export async function seedDevDatabase(db) {
   );
   batch.set(db.collection('userPreferences').doc(ownerId), {
     ownerId,
-    displayMode: 'compact',
+    displayMode: 'detail',
     speechRate: 1.0,
   });
   await batch.commit();

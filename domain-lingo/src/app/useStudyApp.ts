@@ -19,7 +19,7 @@ import { useStudySession } from './hooks/useStudySession';
 export { formatUserError, type UndoSnapshot };
 
 const DEFAULT_PREFERENCES: AppPreferencesState = {
-  displayMode: 'compact',
+  displayMode: 'detail',
   speechRate: 1.0,
   onboardingSeen: false,
 };

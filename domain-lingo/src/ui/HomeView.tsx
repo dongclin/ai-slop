@@ -462,7 +462,7 @@ export function HomeView({
           )}
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
-          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.9.0'}
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.9.1'}
           {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>

@@ -73,7 +73,7 @@ export function createStudyRoutes({ db, config }) {
       const preferences = prefData
         ? {
             ownerId: uid,
-            displayMode: prefData.displayMode === 'detail' ? 'detail' : 'compact',
+            displayMode: prefData.displayMode === 'compact' ? 'compact' : 'detail',
             speechRate: Number(prefData.speechRate ?? 1.0),
             ...(typeof prefData.onboardingSeen === 'boolean'
               ? { onboardingSeen: prefData.onboardingSeen }
