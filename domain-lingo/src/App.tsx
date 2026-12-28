@@ -54,12 +54,14 @@ export function App() {
   const { updateAvailable, applyUpdate } = usePwaUpdate();
   const { theme, toggleTheme } = useTheme();
   const localPlayer = isLocalPlayerMode();
+  const showAutomation = !localPlayer && app.automationEnabled;
+  const libraryCards = app.cards.filter((c) => c.status !== 'inbox');
   const totalActiveCount = app.languageFilteredCards.filter(
     (c) => c.status === 'active'
   ).length;
 
   const handleExportBackup = () => {
-    const blob = new Blob([JSON.stringify(app.cards, null, 2)], {
+    const blob = new Blob([JSON.stringify(libraryCards, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -76,7 +78,7 @@ export function App() {
         <SandboxBanner />
         <StudyView
         queue={app.sessionQueue}
-        allCards={app.languageFilteredCards}
+        allCards={libraryCards}
         reviews={app.reviews}
         turnNonce={app.turnNonce}
         completedCount={app.sessionCompleted}
@@ -116,7 +118,7 @@ export function App() {
           }
         >
           <VocabBookView
-            cards={app.cards}
+            cards={libraryCards}
             reviews={app.reviews}
             bookmarkedIds={app.bookmarkedIds}
             speechSupported={app.speechSupported}
@@ -145,6 +147,10 @@ export function App() {
         sourceTitles={app.sourceTitles}
         sourceMetadata={app.sourceMetadata}
         archivedSources={app.archivedSources}
+        inboxSources={showAutomation ? app.inboxSources : []}
+        automationQueue={showAutomation ? app.automationQueue : []}
+        automationTopic={app.automationTopic}
+        automationBrief={app.automationBrief}
         activeTopic={app.activeTopic}
         activeSource={app.activeSource}
         dueCount={app.dueCountForSelection}
@@ -163,11 +169,33 @@ export function App() {
         onToggleDisplayMode={(mode) => void app.handleToggleDisplayMode(mode)}
         onStartStudy={(dueOnly, mode) => app.startSession(dueOnly, mode)}
         onOpenVocabBook={() => app.setView('vocab')}
-        onExportBackup={app.cards.length > 0 ? handleExportBackup : undefined}
+        onExportBackup={libraryCards.length > 0 ? handleExportBackup : undefined}
         onImportPack={app.handleImportPack}
         onArchiveSource={(title, archived) => void app.handleArchiveSource(title, archived)}
         onDeleteSource={(title) => void app.handleDeleteSource(title)}
         onRenameSource={(oldTitle, newTitle) => app.handleRenameSource(oldTitle, newTitle)}
+        onAcceptInboxSource={
+          showAutomation ? (title) => app.handleAcceptInboxSource(title) : undefined
+        }
+        onDismissInboxSource={
+          showAutomation ? (title) => app.handleDismissInboxSource(title) : undefined
+        }
+        onSaveAutomationPreferences={
+          showAutomation
+            ? (topic, brief) => app.handleSaveAutomationPreferences(topic, brief)
+            : undefined
+        }
+        onEnqueueYoutubeUrl={
+          showAutomation
+            ? (url, topic) => app.handleEnqueueYoutubeUrl(url, topic)
+            : undefined
+        }
+        onCancelQueueItem={
+          showAutomation ? (id) => app.handleCancelQueueItem(id) : undefined
+        }
+        onRefreshInbox={
+          showAutomation ? () => app.refreshAccountData(true) : undefined
+        }
         onboardingSeen={app.onboardingSeen}
         onboardingReady={app.bootstrapReady}
         onDismissOnboarding={() => void app.handleDismissOnboarding()}

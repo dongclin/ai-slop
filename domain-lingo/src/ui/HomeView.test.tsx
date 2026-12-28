@@ -21,7 +21,31 @@ describe('HomeView', () => {
         topicSummaries={[
           { topic: 'AI Engineering', totalCount: 40, dueCount: 25, masteredCount: 5 },
         ]}
-        sourceTitles={['Syntax #1064']}
+        sourceTitles={['Syntax #1064', 'Daily AI Agents']}
+        sourceMetadata={
+          new Map([
+            [
+              'Syntax #1064',
+              {
+                count: 25,
+                language: 'en',
+                origin: 'json_import',
+                createdAt: '2026-12-26',
+                topic: 'AI Engineering',
+              },
+            ],
+            [
+              'Daily AI Agents',
+              {
+                count: 15,
+                language: 'en',
+                origin: 'automation',
+                createdAt: '2026-12-28',
+                topic: 'AI Engineering',
+              },
+            ],
+          ])
+        }
         activeTopic="ALL"
         activeSource="ALL"
         dueCount={25}
@@ -53,6 +77,10 @@ describe('HomeView', () => {
     expect(within(header).queryByText(/v\d+\.\d+\.\d+/)).not.toBeInTheDocument();
     expect(within(header).queryByRole('button', { name: /新增教材/ })).not.toBeInTheDocument();
     expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+ · alice/)).toBeInTheDocument();
+
+    // Source list renders quiet topic · origin · date micro-subtitle
+    expect(screen.getByText('AI Engineering · 手動匯入 · 2026-12-26')).toBeInTheDocument();
+    expect(screen.getByText('AI Engineering · 自動推薦 · 2026-12-28')).toBeInTheDocument();
 
     // Single prominent 新增教材 CTA lives below Hero Card; no bulky 詞庫管理 card
     expect(screen.getAllByRole('button', { name: /新增教材/ })).toHaveLength(1);

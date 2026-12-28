@@ -1,5 +1,6 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  AutomationQueueItem,
   Card,
   DisplayMode,
   ReviewRecord,
@@ -22,6 +23,8 @@ const DEFAULT_PREFERENCES: AppPreferencesState = {
   displayMode: 'detail',
   speechRate: 1.0,
   onboardingSeen: false,
+  automationTopic: 'AI Engineering',
+  automationBrief: '',
 };
 
 export function useStudyApp() {
@@ -30,6 +33,8 @@ export function useStudyApp() {
   const [cards, setCards] = useState<Card[]>([]);
   const [reviews, setReviews] = useState<Map<string, ReviewRecord>>(new Map());
   const [bookmarkedIds, setBookmarkedIds] = useState<Set<string>>(new Set());
+  const [automationEnabled, setAutomationEnabled] = useState(false);
+  const [automationQueue, setAutomationQueue] = useState<AutomationQueueItem[]>([]);
   const [preferences, setPreferences] =
     useState<AppPreferencesState>(DEFAULT_PREFERENCES);
   const [studyMode, setStudyMode] = useState<StudyMode>('auto');
@@ -49,6 +54,8 @@ export function useStudyApp() {
     setCards([]);
     setReviews(new Map());
     setBookmarkedIds(new Set());
+    setAutomationEnabled(false);
+    setAutomationQueue([]);
     setPreferences(DEFAULT_PREFERENCES);
     setActiveTopic('ALL');
     setActiveSource('ALL');
@@ -63,11 +70,16 @@ export function useStudyApp() {
       displayMode: DisplayMode;
       speechRate: number;
       onboardingSeen?: boolean;
+      automationTopic?: string;
+      automationBrief?: string;
     }) => {
       setPreferences({
         displayMode: prefs.displayMode,
         speechRate: prefs.speechRate,
         onboardingSeen: prefs.onboardingSeen === true,
+        automationTopic:
+          prefs.automationTopic?.trim() || DEFAULT_PREFERENCES.automationTopic,
+        automationBrief: prefs.automationBrief ?? '',
       });
     },
     []
@@ -81,10 +93,27 @@ export function useStudyApp() {
     onApplyReviews: setReviews,
     onApplyBookmarks: setBookmarkedIds,
     onApplyPreferences: handleApplyPreferences,
+    onApplyQueue: setAutomationQueue,
+    onApplyAutomationEnabled: setAutomationEnabled,
     onSetNowTick: setNowTick,
     setStatusMessage,
     setErrorMessage,
   });
+
+  // Silently sync queue -> inbox transitions on Home when the user returns to the app with pending jobs
+  const hasPendingQueue = automationQueue.some(
+    (item) => item.status === 'queued' || item.status === 'processing'
+  );
+  useEffect(() => {
+    if (!hasPendingQueue || view !== 'home' || authState.loadingAccount) return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void authState.refreshAccountData(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [authState.loadingAccount, authState.refreshAccountData, hasPendingQueue, view]);
 
   const selectors = useDeckSelectors({
     cards,
@@ -135,6 +164,7 @@ export function useStudyApp() {
     setCards,
     setReviews,
     setBookmarkedIds,
+    setAutomationQueue,
     setActiveSource,
     setStatusMessage,
     setErrorMessage,
@@ -153,16 +183,21 @@ export function useStudyApp() {
     accessDenied: authState.accessDenied,
     loadingAccount: authState.loadingAccount,
     needsExternalSignInUrl: authState.needsExternalSignInUrl,
+    refreshAccountData: authState.refreshAccountData,
     handleSignInClick: authState.handleSignInClick,
     handleSignOutClick: authState.handleSignOutClick,
     cards,
     reviews,
     bookmarkedIds,
+    automationEnabled,
+    automationQueue,
     displayMode: preferences.displayMode,
     studyMode,
     setStudyMode,
     speechRate: preferences.speechRate,
     onboardingSeen: preferences.onboardingSeen,
+    automationTopic: preferences.automationTopic,
+    automationBrief: preferences.automationBrief,
     activeTopic,
     setActiveTopic,
     activeSource,

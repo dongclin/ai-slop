@@ -1,20 +1,33 @@
 import express from 'express';
+import { isAutomationConfigured } from '../services/config.mjs';
 import {
   buildOwnerDocId,
+  fetchYoutubeOEmbedTitle,
   isSafeCardId,
+  MAX_AUTOMATION_QUEUE_ITEMS,
+  sanitizeAutomationQueue,
   sanitizeCardInput,
   sanitizePreferencesInput,
+  sanitizeQueueItemInput,
   sanitizeReviewInput,
   toClientCard,
 } from '../services/validators.mjs';
 
 const BOOTSTRAP_QUERY_LIMIT = 2000;
 
+function isAutomationEnabledForUid(config, uid) {
+  return isAutomationConfigured(config) && String(config?.automationTargetUid ?? '') === uid;
+}
+
 function queryWithOptionalLimit(query, limitCount) {
   return typeof query?.limit === 'function' ? query.limit(limitCount) : query;
 }
 
-export function createStudyRoutes({ db, config }) {
+export function createStudyRoutes({
+  db,
+  config,
+  resolveYoutubeTitle = fetchYoutubeOEmbedTitle,
+}) {
   const router = express.Router();
 
   // GET /api/me -> Verify allowlist status
@@ -78,8 +91,21 @@ export function createStudyRoutes({ db, config }) {
             ...(typeof prefData.onboardingSeen === 'boolean'
               ? { onboardingSeen: prefData.onboardingSeen }
               : {}),
+            ...(typeof prefData.automationTopic === 'string' && prefData.automationTopic.trim()
+              ? { automationTopic: prefData.automationTopic.trim() }
+              : {}),
+            ...(typeof prefData.automationBrief === 'string'
+              ? { automationBrief: prefData.automationBrief.trim() }
+              : {}),
           }
         : null;
+
+      const automationEnabled = isAutomationEnabledForUid(config, uid);
+      const automationQueue = automationEnabled
+        ? sanitizeAutomationQueue(prefData?.automationQueue).sort(
+            (a, b) => b.createdAt - a.createdAt
+          )
+        : [];
 
       res.status(200).json({
         email: req.auth.email,
@@ -87,6 +113,8 @@ export function createStudyRoutes({ db, config }) {
         reviews,
         bookmarkedIds,
         preferences,
+        automationEnabled,
+        automationQueue,
       });
     } catch {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: '讀取個人資料失敗。' });
@@ -236,6 +264,130 @@ export function createStudyRoutes({ db, config }) {
       res.status(200).json({ ok: true });
     } catch {
       res.status(500).json({ error: 'INTERNAL_ERROR', message: '儲存偏好設定失敗。' });
+    }
+  });
+
+  // POST /api/queue -> Enqueue a canonical YouTube URL for personal background Agent processing
+  router.post('/queue', async (req, res) => {
+    const uid = req.auth.uid;
+    if (!isAutomationEnabledForUid(config, uid)) {
+      res.status(404).json({
+        error: 'AUTOMATION_DISABLED',
+        message: '此帳號尚未啟用背景自動化排程。',
+      });
+      return;
+    }
+    let initialCandidate;
+    try {
+      initialCandidate = sanitizeQueueItemInput(req.body, '', Date.now());
+    } catch {
+      res.status(400).json({
+        error: 'INVALID_YOUTUBE_URL',
+        message: '請貼上有效的 YouTube 影片連結（youtube.com 或 youtu.be）。',
+      });
+      return;
+    }
+
+    // Resolve official YouTube oEmbed title OUTSIDE the Firestore transaction (best-effort, 2.5s timeout)
+    const resolvedTitle =
+      initialCandidate.title ||
+      (await Promise.resolve(resolveYoutubeTitle(initialCandidate.url)).catch(() => ''));
+
+    try {
+      const prefRef = db.collection('userPreferences').doc(uid);
+      const outcome = await db.runTransaction(async (tx) => {
+        const txNowMs = Date.now();
+        const snap = await tx.get(prefRef);
+        const prefData = snap.exists ? snap.data() : null;
+        const fallbackTopic =
+          typeof prefData?.automationTopic === 'string' && prefData.automationTopic.trim()
+            ? prefData.automationTopic.trim()
+            : 'AI Engineering';
+        const candidate = sanitizeQueueItemInput(
+          {
+            ...req.body,
+            ...(resolvedTitle ? { title: resolvedTitle } : {}),
+          },
+          fallbackTopic,
+          txNowMs
+        );
+        const existing = sanitizeAutomationQueue(prefData?.automationQueue);
+
+        const idx = existing.findIndex((item) => item.id === candidate.id);
+        let nextQueue;
+        let savedItem;
+        if (idx !== -1) {
+          const prev = existing[idx];
+          const mergedTitle = candidate.title || prev.title;
+          savedItem =
+            prev.status === 'processing'
+              ? { ...prev, ...(mergedTitle ? { title: mergedTitle } : {}) }
+              : {
+                  ...prev,
+                  ...(mergedTitle ? { title: mergedTitle } : {}),
+                  topic: candidate.topic,
+                  ...(candidate.note ? { note: candidate.note } : {}),
+                  status: 'queued',
+                  updatedAt: txNowMs,
+                };
+          if (savedItem.status !== 'failed') delete savedItem.errorMessage;
+          nextQueue = [...existing];
+          nextQueue[idx] = savedItem;
+        } else {
+          if (existing.length >= MAX_AUTOMATION_QUEUE_ITEMS) {
+            return { error: 'QUEUE_FULL' };
+          }
+          savedItem = candidate;
+          nextQueue = [candidate, ...existing];
+        }
+
+        tx.set(prefRef, { ownerId: uid, automationQueue: nextQueue }, { merge: true });
+        return { item: savedItem, queue: nextQueue };
+      });
+
+      if (outcome.error === 'QUEUE_FULL') {
+        res.status(409).json({
+          error: 'QUEUE_FULL',
+          message: `待處理佇列已達上限（最多 ${MAX_AUTOMATION_QUEUE_ITEMS} 部影片）。`,
+        });
+        return;
+      }
+
+      res.status(201).json({ item: outcome.item, queue: outcome.queue });
+    } catch {
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: '排入待處理佇列失敗。' });
+    }
+  });
+
+  // DELETE /api/queue/:id -> Cancel or dismiss a personal queued item (including stuck processing items)
+  router.delete('/queue/:id', async (req, res) => {
+    const uid = req.auth.uid;
+    if (!isAutomationEnabledForUid(config, uid)) {
+      res.status(404).json({
+        error: 'AUTOMATION_DISABLED',
+        message: '此帳號尚未啟用背景自動化排程。',
+      });
+      return;
+    }
+    const itemId = String(req.params.id || '').trim();
+    if (!isSafeCardId(itemId)) {
+      res.status(400).json({ error: 'INVALID_QUEUE_ID', message: '佇列項目 ID 格式不合法。' });
+      return;
+    }
+    try {
+      const prefRef = db.collection('userPreferences').doc(uid);
+      const nextQueue = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(prefRef);
+        const existing = sanitizeAutomationQueue(snap.exists ? snap.data()?.automationQueue : []);
+        const filtered = existing.filter((item) => item.id !== itemId);
+        if (filtered.length !== existing.length) {
+          tx.set(prefRef, { ownerId: uid, automationQueue: filtered }, { merge: true });
+        }
+        return filtered;
+      });
+      res.status(200).json({ ok: true, queue: nextQueue });
+    } catch {
+      res.status(500).json({ error: 'INTERNAL_ERROR', message: '取消佇列項目失敗。' });
     }
   });
 

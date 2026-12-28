@@ -44,6 +44,186 @@ export function sanitizeExternalUrl(raw) {
   }
 }
 
+const YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+const QUEUE_STATUS_SET = new Set(['queued', 'processing', 'failed']);
+export const MAX_AUTOMATION_QUEUE_ITEMS = 20;
+
+export function extractCanonicalYoutubeUrl(raw) {
+  const safe = sanitizeExternalUrl(raw);
+  if (!safe) return null;
+  try {
+    const parsed = new URL(safe);
+    const host = parsed.hostname.toLowerCase();
+    let videoId = '';
+    if (host === 'youtu.be') {
+      videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
+    } else if (
+      host === 'youtube.com' ||
+      host === 'www.youtube.com' ||
+      host === 'm.youtube.com' ||
+      host === 'www.youtube-nocookie.com'
+    ) {
+      if (parsed.pathname === '/watch') {
+        videoId = parsed.searchParams.get('v') || '';
+      } else {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts[0] === 'shorts' || parts[0] === 'embed' || parts[0] === 'live') {
+          videoId = parts[1] || '';
+        }
+      }
+    }
+    if (YOUTUBE_ID_RE.test(videoId)) {
+      return { videoId, url: `https://youtu.be/${videoId}` };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function canonicalizeSourceUrl(raw) {
+  const yt = extractCanonicalYoutubeUrl(raw);
+  if (yt) return yt.url;
+  return sanitizeExternalUrl(raw);
+}
+
+export function sanitizeAutomationText(val, maxLen) {
+  if (typeof val !== 'string') return '';
+  return val
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+export function sanitizeAutomationQueue(rawList) {
+  if (!Array.isArray(rawList)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const raw of rawList) {
+    if (!raw || typeof raw !== 'object') continue;
+    const yt = extractCanonicalYoutubeUrl(raw.url);
+    if (!yt) continue;
+    const id = isSafeCardId(raw.id) ? raw.id : `q-${yt.videoId}`;
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const status = QUEUE_STATUS_SET.has(raw.status) ? raw.status : 'queued';
+    const title = sanitizeAutomationText(raw.title, 160);
+    const topic = sanitizeAutomationText(raw.topic, 60) || 'AI Engineering';
+    const note = sanitizeAutomationText(raw.note, 120);
+    const errorMessage = status === 'failed' ? sanitizeAutomationText(raw.errorMessage, 120) : '';
+    const createdAt = Number.isFinite(Number(raw.createdAt)) && Number(raw.createdAt) > 0
+      ? Number(raw.createdAt)
+      : Date.now();
+    const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0
+      ? Number(raw.updatedAt)
+      : createdAt;
+    out.push({
+      id,
+      url: yt.url,
+      ...(title ? { title } : {}),
+      topic,
+      ...(note ? { note } : {}),
+      status,
+      ...(errorMessage ? { errorMessage } : {}),
+      createdAt,
+      updatedAt,
+    });
+    if (out.length >= MAX_AUTOMATION_QUEUE_ITEMS) break;
+  }
+  return out;
+}
+
+export function sanitizeQueueItemInput(raw, fallbackTopic, nowMs) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('INVALID_QUEUE_INPUT');
+  }
+  const yt = extractCanonicalYoutubeUrl(raw.url);
+  if (!yt) {
+    throw new Error('INVALID_YOUTUBE_URL');
+  }
+  const title = sanitizeAutomationText(raw.title, 160);
+  const topic =
+    sanitizeAutomationText(raw.topic, 60) ||
+    sanitizeAutomationText(fallbackTopic, 60) ||
+    'AI Engineering';
+  const note = sanitizeAutomationText(raw.note, 120);
+  return {
+    id: `q-${yt.videoId}`,
+    url: yt.url,
+    ...(title ? { title } : {}),
+    topic,
+    ...(note ? { note } : {}),
+    status: 'queued',
+    createdAt: nowMs,
+    updatedAt: nowMs,
+  };
+}
+
+const MAX_OEMBED_BYTES = 16_384;
+
+// Resolves video title via official public YouTube oEmbed endpoint (strictly pinned to canonical youtu.be/<11-char-id>).
+export async function fetchYoutubeOEmbedTitle(rawUrl, fetchImpl = globalThis.fetch) {
+  const yt = extractCanonicalYoutubeUrl(rawUrl);
+  if (!yt || typeof fetchImpl !== 'function') return '';
+  try {
+    const endpoint = `https://www.youtube.com/oembed?url=${encodeURIComponent(yt.url)}&format=json`;
+    const resp = await fetchImpl(endpoint, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!resp.ok) {
+      await resp.body?.cancel?.().catch(() => undefined);
+      return '';
+    }
+    const declaredLength = Number(resp.headers?.get?.('content-length') ?? 0);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_OEMBED_BYTES) {
+      await resp.body?.cancel?.().catch(() => undefined);
+      return '';
+    }
+    let rawText = '';
+    if (resp.body && typeof resp.body.getReader === 'function') {
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let totalBytes = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        totalBytes += value.byteLength;
+        if (totalBytes > MAX_OEMBED_BYTES) {
+          await reader.cancel().catch(() => undefined);
+          return '';
+        }
+        rawText += decoder.decode(value, { stream: true });
+      }
+      rawText += decoder.decode();
+    } else {
+      rawText = await resp.text();
+      if (Buffer.byteLength(rawText, 'utf8') > MAX_OEMBED_BYTES) return '';
+    }
+    const data = JSON.parse(rawText);
+    return sanitizeAutomationText(data?.title, 160);
+  } catch {
+    return '';
+  }
+}
+
+export function sanitizeQueueStatusUpdate(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('INVALID_QUEUE_STATUS');
+  }
+  if (!QUEUE_STATUS_SET.has(raw.status)) {
+    throw new Error('INVALID_QUEUE_STATUS');
+  }
+  const errorMessage =
+    raw.status === 'failed' ? sanitizeAutomationText(raw.errorMessage, 120) : '';
+  return {
+    status: raw.status,
+    ...(errorMessage ? { errorMessage } : {}),
+  };
+}
+
 function clampStr(val, maxLen, fallback = '') {
   const s = typeof val === 'string' ? val.trim() : '';
   return (s || fallback).slice(0, maxLen);
@@ -70,7 +250,7 @@ const ALLOWED_CARD_FIELDS = new Set([
   'origin',
 ]);
 
-export function sanitizeCardInput(raw, ownerId, nowMs) {
+export function sanitizeCardInput(raw, ownerId, nowMs, opts = {}) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('INVALID_CARD_OBJECT');
   }
@@ -102,10 +282,18 @@ export function sanitizeCardInput(raw, ownerId, nowMs) {
       ? rawType
       : 'frame';
   const language = raw.language === 'ja' ? 'ja' : 'en';
-  const status = raw.status === 'archived' ? 'archived' : 'active';
+  const status = opts.forceStatus
+    ? opts.forceStatus
+    : raw.status === 'archived'
+      ? 'archived'
+      : 'active';
   const rawOrigin = typeof raw.origin === 'string' ? raw.origin.trim() : 'json_import';
-  const origin =
-    rawOrigin === 'seed' || rawOrigin === 'sheets' || rawOrigin === 'json_import'
+  const origin = opts.forceOrigin
+    ? opts.forceOrigin
+    : rawOrigin === 'seed' ||
+        rawOrigin === 'sheets' ||
+        rawOrigin === 'json_import' ||
+        rawOrigin === 'automation'
       ? rawOrigin
       : 'json_import';
 
@@ -222,6 +410,17 @@ export function sanitizePreferencesInput(raw, ownerId) {
   }
   if (typeof raw.onboardingSeen === 'boolean') {
     out.onboardingSeen = raw.onboardingSeen;
+    validFields += 1;
+  }
+  if (typeof raw.automationTopic === 'string') {
+    const topic = sanitizeAutomationText(raw.automationTopic, 60);
+    if (topic) {
+      out.automationTopic = topic;
+      validFields += 1;
+    }
+  }
+  if (typeof raw.automationBrief === 'string') {
+    out.automationBrief = sanitizeAutomationText(raw.automationBrief, 240);
     validFields += 1;
   }
 

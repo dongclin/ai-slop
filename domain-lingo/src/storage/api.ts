@@ -34,7 +34,10 @@ export class ApiProgressRepository implements ProgressRepository {
     await zeroTrustApi.setBookmark(cardId, starred);
   }
 
-  async savePreferences(_ownerId: string, prefs: UserPreferences): Promise<void> {
+  async savePreferences(
+    _ownerId: string,
+    prefs: Partial<Omit<UserPreferences, 'ownerId'>> & { ownerId?: string }
+  ): Promise<void> {
     const { ownerId: _ignored, ...payload } = prefs;
     await zeroTrustApi.savePreferences(payload);
   }

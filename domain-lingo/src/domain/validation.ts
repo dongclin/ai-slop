@@ -20,8 +20,45 @@ const ALLOWED_YOUTUBE_HOSTS = new Set([
   'youtube.com',
   'www.youtube.com',
   'm.youtube.com',
+  'www.youtube-nocookie.com',
   'youtu.be',
 ]);
+
+const YOUTUBE_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
+
+export function extractYoutubeVideoId(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const host = parsed.hostname.toLowerCase();
+    let videoId = '';
+    if (host === 'youtu.be') {
+      videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] ?? '';
+    } else if (ALLOWED_YOUTUBE_HOSTS.has(host)) {
+      if (parsed.pathname === '/watch') {
+        videoId = parsed.searchParams.get('v') ?? '';
+      } else {
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts[0] === 'embed' || parts[0] === 'shorts' || parts[0] === 'live') {
+          videoId = parts[1] ?? '';
+        }
+      }
+    }
+    return YOUTUBE_ID_RE.test(videoId) ? videoId : null;
+  } catch {
+    return null;
+  }
+}
+
+export function canonicalizeYoutubeUrl(
+  raw: string
+): { videoId: string; id: string; url: string } | null {
+  const videoId = extractYoutubeVideoId(raw);
+  if (!videoId) return null;
+  return { videoId, id: `q-${videoId}`, url: `https://youtu.be/${videoId}` };
+}
 
 export function sanitizeYouTubeUrl(raw: string): string {
   const trimmed = raw.trim();

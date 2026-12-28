@@ -1,6 +1,11 @@
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { useCallback, useEffect, useState } from 'react';
-import type { Card, DisplayMode, ReviewRecord } from '../../domain/types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  AutomationQueueItem,
+  Card,
+  DisplayMode,
+  ReviewRecord,
+} from '../../domain/types';
 import { ApiError, zeroTrustApi } from '../../services/apiClient';
 import {
   auth,
@@ -18,6 +23,8 @@ import type { CardRepository, ProgressRepository } from '../../storage/interface
 import { isSandboxMode, SANDBOX_USER } from '../../storage/sandboxRepo';
 import { formatUserError } from './helpers';
 
+const REFRESH_COOLDOWN_MS = 10_000;
+
 export function useAuthBootstrap({
   cardRepo,
   progressRepo,
@@ -26,6 +33,8 @@ export function useAuthBootstrap({
   onApplyReviews,
   onApplyBookmarks,
   onApplyPreferences,
+  onApplyQueue,
+  onApplyAutomationEnabled,
   onSetNowTick,
   setStatusMessage,
   setErrorMessage,
@@ -40,7 +49,11 @@ export function useAuthBootstrap({
     displayMode: DisplayMode;
     speechRate: number;
     onboardingSeen?: boolean;
+    automationTopic?: string;
+    automationBrief?: string;
   }) => void;
+  onApplyQueue?: (queue: AutomationQueueItem[]) => void;
+  onApplyAutomationEnabled?: (enabled: boolean) => void;
   onSetNowTick: (now: number) => void;
   setStatusMessage: React.Dispatch<React.SetStateAction<string | null>>;
   setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>;
@@ -54,6 +67,62 @@ export function useAuthBootstrap({
   const [loadingAccount, setLoadingAccount] = useState(false);
   const [needsExternalSignInUrl, setNeedsExternalSignInUrl] = useState<string | null>(
     null
+  );
+  const bootstrapSeqRef = useRef(0);
+  const refreshInFlightRef = useRef(false);
+  const lastRefreshAtRef = useRef(0);
+
+  const applyBootstrapPayload = useCallback(
+    (data: Awaited<ReturnType<typeof zeroTrustApi.bootstrap>>) => {
+      onApplyCards(data.cards);
+      const revMap = new Map<string, ReviewRecord>();
+      for (const r of data.reviews) revMap.set(r.cardId, r);
+      onApplyReviews(revMap);
+      onApplyBookmarks(new Set(data.bookmarkedIds));
+      if (data.preferences) {
+        onApplyPreferences({
+          displayMode: data.preferences.displayMode,
+          speechRate: data.preferences.speechRate || 1.0,
+          onboardingSeen: data.preferences.onboardingSeen === true,
+          automationTopic: data.preferences.automationTopic,
+          automationBrief: data.preferences.automationBrief,
+        });
+      }
+      onApplyAutomationEnabled?.(data.automationEnabled === true);
+      onApplyQueue?.(data.automationQueue ?? []);
+    },
+    [
+      onApplyAutomationEnabled,
+      onApplyBookmarks,
+      onApplyCards,
+      onApplyPreferences,
+      onApplyQueue,
+      onApplyReviews,
+    ]
+  );
+
+  const refreshAccountData = useCallback(
+    async (force = false) => {
+      if (isSandboxMode() || !auth.currentUser) return;
+      if (typeof auth.currentUser.getIdToken !== 'function') return;
+      if (refreshInFlightRef.current) return;
+      const now = Date.now();
+      if (!force && now - lastRefreshAtRef.current < REFRESH_COOLDOWN_MS) return;
+
+      refreshInFlightRef.current = true;
+      lastRefreshAtRef.current = now;
+      const seq = ++bootstrapSeqRef.current;
+      try {
+        const data = await zeroTrustApi.bootstrap();
+        if (seq !== bootstrapSeqRef.current) return;
+        applyBootstrapPayload(data);
+      } catch {
+        // Quiet background refresh; keep existing UI state intact on transient network blips.
+      } finally {
+        refreshInFlightRef.current = false;
+      }
+    },
+    [applyBootstrapPayload]
   );
 
   useEffect(() => {
@@ -72,14 +141,13 @@ export function useAuthBootstrap({
 
   useEffect(() => {
     let cancelled = false;
-    let bootstrapSeq = 0;
 
     const hydrateLocalRepos = async (uid: string, seq: number) => {
       const [cards, progress] = await Promise.all([
         cardRepo.loadCards ? cardRepo.loadCards(uid) : Promise.resolve(null),
         progressRepo.loadProgress ? progressRepo.loadProgress(uid) : Promise.resolve(null),
       ]);
-      if (cancelled || seq !== bootstrapSeq) return;
+      if (cancelled || seq !== bootstrapSeqRef.current) return;
       if (cards) onApplyCards(cards);
       if (progress) {
         onApplyReviews(progress.reviews);
@@ -89,6 +157,8 @@ export function useAuthBootstrap({
             displayMode: progress.preferences.displayMode,
             speechRate: progress.preferences.speechRate || 1.0,
             onboardingSeen: progress.preferences.onboardingSeen === true,
+            automationTopic: progress.preferences.automationTopic,
+            automationBrief: progress.preferences.automationBrief,
           });
         }
       }
@@ -98,7 +168,7 @@ export function useAuthBootstrap({
     if (isSandboxMode()) {
       setUser(SANDBOX_USER);
       setAuthReady(true);
-      const seq = ++bootstrapSeq;
+      const seq = ++bootstrapSeqRef.current;
       void hydrateLocalRepos(SANDBOX_USER.uid, seq);
       return () => {
         cancelled = true;
@@ -111,7 +181,7 @@ export function useAuthBootstrap({
       : (cb: (u: User | null) => void) => onAuthStateChanged(auth, cb);
 
     const unsubAuth = subscribeAuth((nextUser) => {
-      const seq = ++bootstrapSeq;
+      const seq = ++bootstrapSeqRef.current;
       onResetAccountState();
       setBootstrapReady(false);
       if (!nextUser && preserveDeniedOnSignOut) {
@@ -129,7 +199,7 @@ export function useAuthBootstrap({
 
       if (cardRepo.loadCards || progressRepo.loadProgress) {
         void hydrateLocalRepos(nextUser.uid, seq).catch((err) => {
-          if (!cancelled && seq === bootstrapSeq) {
+          if (!cancelled && seq === bootstrapSeqRef.current) {
             setErrorMessage(formatUserError(err, '讀取個人資料失敗，請稍後再試。'));
           }
         });
@@ -141,23 +211,12 @@ export function useAuthBootstrap({
       void zeroTrustApi
         .bootstrap()
         .then((data) => {
-          if (cancelled || seq !== bootstrapSeq) return;
-          onApplyCards(data.cards);
-          const revMap = new Map<string, ReviewRecord>();
-          for (const r of data.reviews) revMap.set(r.cardId, r);
-          onApplyReviews(revMap);
-          onApplyBookmarks(new Set(data.bookmarkedIds));
-          if (data.preferences) {
-            onApplyPreferences({
-              displayMode: data.preferences.displayMode,
-              speechRate: data.preferences.speechRate || 1.0,
-              onboardingSeen: data.preferences.onboardingSeen === true,
-            });
-          }
+          if (cancelled || seq !== bootstrapSeqRef.current) return;
+          applyBootstrapPayload(data);
           setBootstrapReady(true);
         })
         .catch(async (err) => {
-          if (cancelled || seq !== bootstrapSeq) return;
+          if (cancelled || seq !== bootstrapSeqRef.current) return;
           if (err instanceof ApiError && err.status === 403) {
             preserveDeniedOnSignOut = true;
             setAccessDenied(true);
@@ -170,7 +229,7 @@ export function useAuthBootstrap({
           );
         })
         .finally(() => {
-          if (!cancelled && seq === bootstrapSeq) setLoadingAccount(false);
+          if (!cancelled && seq === bootstrapSeqRef.current) setLoadingAccount(false);
         });
     });
 
@@ -179,6 +238,7 @@ export function useAuthBootstrap({
       unsubAuth();
     };
   }, [
+    applyBootstrapPayload,
     cardRepo,
     progressRepo,
     onResetAccountState,
@@ -233,6 +293,7 @@ export function useAuthBootstrap({
     loadingAccount,
     needsExternalSignInUrl,
     ensureSignedIn,
+    refreshAccountData,
     handleSignInClick,
     handleSignOutClick,
   };

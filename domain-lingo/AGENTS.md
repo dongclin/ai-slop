@@ -17,8 +17,8 @@ Import structure must stay acyclic (enforced automatically by `server/guards.tdd
 ```text
 server.js (prod) / server/devServer.mjs (local staging only; refuses K_SERVICE)
   └── server/app.mjs
-        ├── server/middleware/  (auth.mjs, security.mjs)
-        ├── server/routes/      (studyRoutes.mjs, sourceRoutes.mjs)
+        ├── server/middleware/  (auth.mjs, automationAuth.mjs, security.mjs)
+        ├── server/routes/      (studyRoutes.mjs, sourceRoutes.mjs, automationRoutes.mjs)
         └── server/services/    (config.mjs, validators.mjs)
 ```
 
@@ -30,8 +30,8 @@ server.js (prod) / server/devServer.mjs (local staging only; refuses K_SERVICE)
 
 1. **No PII or secrets in Git**: Never commit personal emails, real Sheet IDs, GCP project IDs/numbers, `.env*` (except `.env.example`), `.firebaserc`, or `firebase-applet-config.json`.
 2. **Firestore deny-all**: `firestore.rules` must remain `allow read, write: if false;`. Every backend query/write must scope by verified `req.auth.uid`.
-3. **Env-driven allowlist**: Inject `ALLOWLIST_EMAILS` at deploy time only (`--set-env-vars="^|^ALLOWLIST_EMAILS=..."`).
-4. **No YouTube scraping**: Never call undocumented endpoints (`/youtubei/*`) or scrape `/watch` HTML. Card generation happens client-side / externally via AI Prompt + JSON import (or the `/domain-lingo-deck` skill).
+3. **Env-driven allowlist & fail-closed automation**: Inject `ALLOWLIST_EMAILS` at deploy time only (`--set-env-vars`). Optional personal automation (`/api/automation/*` & `/api/queue`) stays fail-closed `404` unless `AUTOMATION_API_KEY` (`>= 32` chars) and `AUTOMATION_TARGET_UID` are both set; pushed cards are always server-forced to `status: 'inbox'` and `origin: 'automation'`, never overwriting existing `active`/`archived` cards (`409 CARD_ID_CONFLICT`).
+4. **No YouTube scraping**: Never call undocumented endpoints (`/youtubei/*`) or scrape `/watch` HTML. Card generation happens client-side / externally via AI Prompt + JSON import (or the `/domain-lingo-deck` skill / external `/automation` agent).
 5. **YouTube embed & `postMessage` policy**: `src/ui/YouTubeClipPlayer.tsx` must pin `targetOrigin`, pass `origin`, verify `event.origin === 'https://www.youtube-nocookie.com'` and `event.source === iframe.contentWindow`, keep viewport `>= 200×200px` (`min-h-[200px]`), and avoid overlays covering the player. Never loosen CSP `script-src` or re-add `modestbranding=1`.
 6. **Local Player is strictly in-memory**: Do not persist cards, reviews, bookmarks, or preferences to `localStorage` in `src/storage/sandboxRepo.ts`.
 
@@ -51,7 +51,7 @@ bun run dev:local     # Express BFF (127.0.0.1:8787) + Vite HMR (localhost:5173)
 ### TDD Rules (Minimal & High-Signal)
 - Write a minimal failing test first (verify RED), write minimal code to pass (verify GREEN), then refactor.
 - Avoid test bloat. Every test file and `it(...)` must state in a brief comment **why it exists and what real failure mode it guards against**.
-- Core suites: `server/guards.tdd.test.ts` (DAG, compliance, validator/CSP boundaries), `server/security.redteam.test.ts` (Zero-Trust auth, IDOR, deny-all rules, source lifecycle), `server/staging.e2e.test.ts` (real TCP Express BFF + React `<App />` E2E).
+- Core suites: `server/guards.tdd.test.ts` (DAG, compliance, validator/CSP boundaries), `server/security.redteam.test.ts` (Zero-Trust auth, IDOR, deny-all rules, source lifecycle), `server/automation.tdd.test.ts` (fail-closed automation auth, inbox caps/conflicts, personal queue lifecycle), `server/staging.e2e.test.ts` (real TCP Express BFF + React `<App />` E2E).
 
 ### Mandatory Pre-Push Gate (`bun run prepush`)
 Run and pass before every `git push` or deploy (runs identically in GitHub Actions CI):
@@ -62,13 +62,13 @@ Runs `test` → `typecheck` → `lint:rules` → `build` → `node --check` (`se
 
 ## 5. Versioning & Two-Stage Cloud Run Deploy
 
-- **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the footer; `preview---*` hostnames show a `preview` badge in the header and unregister stale Service Workers.
+- **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the footer; `preview---*.run.app` hosts show a `preview` badge in the header and neutralize `/registerSW.js`.
 - **Never deploy directly to 100% production traffic without user verification**:
   1. Prune devDependencies before upload:
      ```bash
      rm -rf node_modules && bun install --production
      ```
-  2. **Stage 1 — 0% traffic `preview` tag** (replace `<SERVICE_NAME>`, `<PROJECT_ID>`, `<SERVICE_ACCOUNT>`, `<EMAILS>`):
+  2. **Stage 1 — 0% traffic `preview` tag** (replace `<SERVICE_NAME>`, `<PROJECT_ID>`, `<SERVICE_ACCOUNT>`, `<EMAILS>`; if personal automation is enabled, also include `AUTOMATION_API_KEY` & `AUTOMATION_TARGET_UID` or use `--update-env-vars` so `--set-env-vars` does not clear them):
      ```bash
      gcloud alpha run deploy <SERVICE_NAME> \
        --source . \

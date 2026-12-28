@@ -46,31 +46,33 @@ bun run prepush
 - **Adaptive output drills**: Leitner SRS with mastery weights routes cards through `Learn → 4-Choice Quiz → Cloze Recall`, with swipe undo, Web Speech TTS, and uniform blanks.
 - **Inline `±3s` clip shadowing**: Embedded `youtube-nocookie.com` player (enforced `>= 200×200px` viewport) plays `start - 3s` to `end + 3s` and auto-pauses via origin-pinned `postMessage`.
 - **Bring-your-own-AI import (zero server AI cost, no scraping)**: Pick a topic tag and card count (`AI 決定` / `10` / `15` / `20` / `30`), copy the formatted prompt into Gemini / ChatGPT, and paste the JSON output directly into the app.
-- **Material management & Light / Dark mode**: Rename, archive (keeps cards, reviews, and bookmarks), restore, or delete sources, plus one-click Light / Dark mode (follows OS `prefers-color-scheme`, saved in `localStorage`).
+- **Optional personal automation inbox & background YouTube queue (Self-Host)**: Connect your own scheduled agent (e.g., Antigravity `/automation`) via fail-closed Bearer endpoints (`/api/automation/config`, `/api/automation/queue/:id`, `/api/automation/inbox`) to process queued YouTube links (`Pending → Processing… → Inbox`) and review recommendations (`收進詞庫` / `略過`) before they enter your active deck.
+- **Material management & Light / Dark mode**: Rename, archive (keeps cards, reviews, and bookmarks), restore, or delete sources (with origin & date metadata), plus one-click Light / Dark mode (follows OS `prefers-color-scheme`, saved in `localStorage`).
 - **No-webapp standalone deck skill**: Use [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (or `node scripts/build-sandbox.mjs --cards <cards.json> <output.html>`) to compile custom cards into a single offline HTML file without deploying a backend.
 
 ## Architecture
 
-Domain Lingo supports two runtime modes from the same React PWA codebase, with **zero backend AI cost** (cards are generated externally via your own Gemini / ChatGPT prompt or the `/domain-lingo-deck` skill and imported as JSON):
+Domain Lingo supports two runtime modes from the same React PWA codebase, with **zero backend AI cost** (cards are generated externally via your own Gemini / ChatGPT prompt, `/domain-lingo-deck` skill, or personal `/automation` agent):
 
 - **Zero-GCP Local Player (GitHub Pages / Offline HTML)**: Runs 100% in the browser with strictly in-memory state per tab (no backend, no sign-in, no `localStorage` card persistence).
-- **Self-Host Cloud Run (Zero-Trust BFF)**: All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified Google Firebase ID token on `ALLOWLIST_EMAILS`.
+- **Self-Host Cloud Run (Zero-Trust BFF)**: All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified Google Firebase ID token on `ALLOWLIST_EMAILS`, while optional `/api/automation/*` endpoints stay fail-closed `404` unless explicitly configured for the owner UID.
 
 ```mermaid
 flowchart LR
     subgraph BYOAI["1. Content Creation (BYO-AI)"]
       AI["Gemini / ChatGPT / AI Studio"]
       Skill["/domain-lingo-deck Skill"]
+      Agent["Personal /automation Agent"]
     end
 
     subgraph Client["2. PWA Client (React 19 + Vite)"]
-      UI["Home / Study / Vocab"] --> Hooks["useStudyApp + Leitner SRS"]
+      UI["Home · Inbox · Study · Vocab"] --> Hooks["useStudyApp + Leitner SRS"]
       UI -. "youtube-nocookie (±3s)" .-> YT["YouTube Embed"]
       Hooks -->|"Zero-GCP Mode"| Mem[("In-Memory Tab State + JSON Backup")]
     end
 
     subgraph BFF["3. Optional Self-Host (Cloud Run BFF)"]
-      MW["Security · Rate Limit · Auth"] --> Routes["study · source Routes"]
+      MW["Security · Rate Limit · Auth"] --> Routes["study · source · automation Routes"]
       Routes --> Services["config · validators"]
     end
 
@@ -81,6 +83,7 @@ flowchart LR
 
     AI -->|"Copy Prompt → Paste JSON"| UI
     Skill -->|"JSON Pack / Offline HTML"| UI
+    Agent -->|"Fail-Closed Bearer (/api/automation/*)"| MW
     Hooks -->|"Self-Host (Bearer ID Token)"| MW
     MW -. "verifyIdToken" .-> FBAuth
     Routes -->|"Admin SDK (ownerId)"| FS

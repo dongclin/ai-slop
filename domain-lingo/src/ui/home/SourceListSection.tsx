@@ -7,7 +7,27 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
-import type { CardLanguage } from '../../domain/types';
+import type {
+  ArchivedSourceItem,
+  CardOrigin,
+  SourceMetadata,
+} from '../../domain/types';
+
+const ORIGIN_LABEL: Record<CardOrigin, string> = {
+  automation: '自動推薦',
+  json_import: '手動匯入',
+  sheets: '試算表',
+  seed: '內建範例',
+};
+
+function formatSourceSubtitle(meta?: SourceMetadata): string | null {
+  if (!meta) return null;
+  const parts: string[] = [];
+  if (meta.topic) parts.push(meta.topic);
+  parts.push(ORIGIN_LABEL[meta.origin] ?? '手動匯入');
+  if (meta.createdAt) parts.push(meta.createdAt);
+  return parts.join(' · ');
+}
 
 export function SourceListSection({
   sourceTitles,
@@ -20,8 +40,8 @@ export function SourceListSection({
   onRenameSource,
 }: {
   sourceTitles: string[];
-  sourceMetadata?: Map<string, { count: number; language: CardLanguage }>;
-  archivedSources: Array<{ title: string; count: number; language: CardLanguage }>;
+  sourceMetadata?: Map<string, SourceMetadata>;
+  archivedSources: ArchivedSourceItem[];
   activeSource: string;
   onSelectSource: (source: string) => void;
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
@@ -59,6 +79,7 @@ export function SourceListSection({
             {sourceTitles.map((title) => {
               const selected = activeSource === title;
               const meta = sourceMetadata?.get(title);
+              const subtitle = formatSourceSubtitle(meta);
               const isConfirmingDelete = confirmDeleteTitle === title;
               const isRenaming = renamingTitle === title;
               return (
@@ -77,7 +98,14 @@ export function SourceListSection({
                       className="flex min-w-0 flex-1 items-center gap-2 text-left text-xs font-medium"
                     >
                       <BookOpen className="h-4 w-4 shrink-0 opacity-70" />
-                      <span className="truncate">{title}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{title}</span>
+                        {subtitle && (
+                          <span className="mt-0.5 block truncate text-[10px] font-normal opacity-60">
+                            {subtitle}
+                          </span>
+                        )}
+                      </span>
                     </button>
 
                     <div className="flex shrink-0 items-center gap-1">
@@ -218,17 +246,25 @@ export function SourceListSection({
             <div className="mt-2 space-y-2">
               {archivedSources.map((src) => {
                 const isConfirmingDelete = confirmDeleteTitle === src.title;
+                const subtitle = formatSourceSubtitle(src);
                 return (
                   <div
                     key={src.title}
                     className="rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400"
                   >
                     <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
-                      <span className="flex min-w-0 items-center gap-1.5 truncate">
-                        <span className="truncate font-medium">{src.title}</span>
-                        <span className="shrink-0 text-[10px] text-stone-400 dark:text-zinc-500">
-                          {src.count}張
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate font-medium">{src.title}</span>
+                          <span className="shrink-0 text-[10px] text-stone-400 dark:text-zinc-500">
+                            {src.count}張
+                          </span>
                         </span>
+                        {subtitle && (
+                          <span className="mt-0.5 block truncate text-[10px] text-stone-400 dark:text-zinc-500">
+                            {subtitle}
+                          </span>
+                        )}
                       </span>
                       <div className="flex shrink-0 items-center gap-1">
                         {onArchiveSource && (

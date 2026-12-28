@@ -1,14 +1,22 @@
 import { useMemo } from 'react';
 import type {
+  ArchivedSourceItem,
   Card,
   CardLanguage,
+  InboxSourceGroup,
   ReviewRecord,
+  SourceMetadata,
   TopicSummary,
 } from '../../domain/types';
 import type { ReviewScheduler } from '../../scheduler/interface';
 
 function cardLanguage(card: Card): CardLanguage {
   return card.language === 'ja' ? 'ja' : 'en';
+}
+
+function normalizeDate(raw: string | undefined): string {
+  const trimmed = (raw ?? '').trim();
+  return trimmed.length >= 10 ? trimmed.slice(0, 10) : trimmed;
 }
 
 export function useDeckSelectors({
@@ -52,6 +60,33 @@ export function useDeckSelectors({
     );
   }, [languageFilteredCards, reviews, nowTick]);
 
+  const sourceMetadata = useMemo(() => {
+    const map = new Map<string, SourceMetadata>();
+    for (const card of cards) {
+      if (card.status !== 'active') continue;
+      const date = normalizeDate(card.createdAt);
+      const prev = map.get(card.sourceTitle);
+      if (prev) {
+        prev.count += 1;
+        if (date && date > prev.createdAt) {
+          prev.createdAt = date;
+        }
+        if (card.origin === 'automation') {
+          prev.origin = 'automation';
+        }
+      } else {
+        map.set(card.sourceTitle, {
+          count: 1,
+          language: cardLanguage(card),
+          origin: card.origin,
+          createdAt: date,
+          topic: card.topic,
+        });
+      }
+    }
+    return map;
+  }, [cards]);
+
   const sourceTitles = useMemo<string[]>(() => {
     const set = new Set<string>();
     for (const card of languageFilteredCards) {
@@ -59,41 +94,75 @@ export function useDeckSelectors({
       if (activeTopic !== 'ALL' && card.topic !== activeTopic) continue;
       set.add(card.sourceTitle);
     }
-    return Array.from(set);
-  }, [languageFilteredCards, activeTopic]);
+    return Array.from(set).sort((a, b) => {
+      const dateA = sourceMetadata.get(a)?.createdAt ?? '';
+      const dateB = sourceMetadata.get(b)?.createdAt ?? '';
+      return dateB.localeCompare(dateA) || a.localeCompare(b);
+    });
+  }, [languageFilteredCards, activeTopic, sourceMetadata]);
 
-  const sourceMetadata = useMemo(() => {
-    const map = new Map<string, { count: number; language: CardLanguage }>();
-    for (const card of cards) {
-      if (card.status !== 'active') continue;
-      const prev = map.get(card.sourceTitle);
-      if (prev) {
-        prev.count += 1;
-      } else {
-        map.set(card.sourceTitle, { count: 1, language: cardLanguage(card) });
-      }
-    }
-    return map;
-  }, [cards]);
-
-  const archivedSources = useMemo(() => {
-    const map = new Map<string, { title: string; count: number; language: CardLanguage }>();
+  const archivedSources = useMemo<ArchivedSourceItem[]>(() => {
+    const map = new Map<string, ArchivedSourceItem>();
     for (const card of cards) {
       if (card.status !== 'archived') {
         continue;
       }
+      const date = normalizeDate(card.createdAt);
       const existing = map.get(card.sourceTitle);
       if (existing) {
         existing.count += 1;
+        if (date && date > existing.createdAt) {
+          existing.createdAt = date;
+        }
+        if (card.origin === 'automation') {
+          existing.origin = 'automation';
+        }
       } else {
         map.set(card.sourceTitle, {
           title: card.sourceTitle,
           count: 1,
           language: cardLanguage(card),
+          origin: card.origin,
+          createdAt: date,
+          topic: card.topic,
         });
       }
     }
-    return Array.from(map.values());
+    return Array.from(map.values()).sort(
+      (a, b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title)
+    );
+  }, [cards]);
+
+  const inboxSources = useMemo<InboxSourceGroup[]>(() => {
+    const map = new Map<string, InboxSourceGroup & { latestDate: string }>();
+    for (const card of cards) {
+      if (card.status !== 'inbox') continue;
+      const date = normalizeDate(card.createdAt);
+      const existing = map.get(card.sourceTitle);
+      if (existing) {
+        existing.cards.push(card);
+        if (!existing.sourceUrl && card.sourceUrl) {
+          existing.sourceUrl = card.sourceUrl;
+        }
+        if (date && date > existing.latestDate) {
+          existing.latestDate = date;
+        }
+      } else {
+        map.set(card.sourceTitle, {
+          title: card.sourceTitle,
+          topic: card.topic,
+          sourceUrl: card.sourceUrl,
+          cards: [card],
+          latestDate: date,
+        });
+      }
+    }
+    return Array.from(map.values())
+      .sort(
+        (a, b) =>
+          b.latestDate.localeCompare(a.latestDate) || a.title.localeCompare(b.title)
+      )
+      .map(({ latestDate: _ignored, ...group }) => group);
   }, [cards]);
 
   const dueCountForSelection = useMemo(() => {
@@ -110,6 +179,7 @@ export function useDeckSelectors({
     sourceTitles,
     sourceMetadata,
     archivedSources,
+    inboxSources,
     dueCountForSelection,
   };
 }
