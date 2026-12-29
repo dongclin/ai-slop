@@ -256,6 +256,7 @@ export class SandboxProgressRepository implements ProgressRepository {
     onboardingSeen: false,
     automationTopic: 'AI Engineering',
     automationBrief: '',
+    automationCardCount: 'auto',
   };
 
   async loadProgress(_ownerId: string): Promise<ProgressSnapshot> {

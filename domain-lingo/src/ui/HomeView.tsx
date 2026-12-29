@@ -12,6 +12,7 @@ import {
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
   ArchivedSourceItem,
+  AutomationCardCount,
   AutomationQueueItem,
   DisplayMode,
   InboxSourceGroup,
@@ -53,6 +54,7 @@ export function HomeView({
   automationQueue = [],
   automationTopic = 'AI Engineering',
   automationBrief = '',
+  automationCardCount = 'auto',
   activeTopic,
   activeSource,
   dueCount,
@@ -103,6 +105,7 @@ export function HomeView({
   automationQueue?: AutomationQueueItem[];
   automationTopic?: string;
   automationBrief?: string;
+  automationCardCount?: AutomationCardCount;
   activeTopic: string;
   activeSource: string;
   dueCount: number;
@@ -128,7 +131,11 @@ export function HomeView({
   onRenameSource?: (oldTitle: string, newTitle: string) => Promise<boolean>;
   onAcceptInboxSource?: (sourceTitle: string) => Promise<void> | void;
   onDismissInboxSource?: (sourceTitle: string) => Promise<void> | void;
-  onSaveAutomationPreferences?: (topic: string, brief: string) => Promise<boolean>;
+  onSaveAutomationPreferences?: (
+    topic: string,
+    brief: string,
+    cardCount: AutomationCardCount
+  ) => Promise<boolean>;
   onEnqueueYoutubeUrl?: (url: string, topic: string) => Promise<boolean>;
   onCancelQueueItem?: (id: string) => Promise<void> | void;
   onRefreshInbox?: () => Promise<void> | void;
@@ -575,6 +582,7 @@ export function HomeView({
             open={automationOpen}
             topic={automationTopic}
             brief={automationBrief}
+            cardCount={automationCardCount}
             existingTopics={topicSummaries.map((t) => t.topic)}
             errorMessage={errorMessage}
             onClose={() => setAutomationOpen(false)}

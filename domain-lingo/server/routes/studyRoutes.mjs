@@ -5,6 +5,7 @@ import {
   fetchYoutubeOEmbedTitle,
   isSafeCardId,
   MAX_AUTOMATION_QUEUE_ITEMS,
+  normalizeAutomationCardCount,
   sanitizeAutomationQueue,
   sanitizeCardInput,
   sanitizePreferencesInput,
@@ -96,6 +97,9 @@ export function createStudyRoutes({
               : {}),
             ...(typeof prefData.automationBrief === 'string'
               ? { automationBrief: prefData.automationBrief.trim() }
+              : {}),
+            ...(prefData.automationCardCount !== undefined
+              ? { automationCardCount: normalizeAutomationCardCount(prefData.automationCardCount) }
               : {}),
           }
         : null;

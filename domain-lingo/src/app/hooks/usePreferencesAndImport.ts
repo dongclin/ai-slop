@@ -1,6 +1,11 @@
 import type { User } from 'firebase/auth';
 import { useCallback, useEffect, useRef } from 'react';
-import type { Card, DisplayMode, UserPreferences } from '../../domain/types';
+import type {
+  AutomationCardCount,
+  Card,
+  DisplayMode,
+  UserPreferences,
+} from '../../domain/types';
 import type { MaterialIngestor } from '../../ingestors/interface';
 import { auth } from '../../services/firebase';
 import type { CardRepository, ProgressRepository } from '../../storage/interface';
@@ -12,6 +17,7 @@ export interface AppPreferencesState {
   onboardingSeen: boolean;
   automationTopic: string;
   automationBrief: string;
+  automationCardCount: AutomationCardCount;
 }
 
 export function usePreferencesAndImport({
@@ -59,6 +65,8 @@ export function usePreferencesAndImport({
           overrides.automationTopic ?? prefsRef.current.automationTopic,
         automationBrief:
           overrides.automationBrief ?? prefsRef.current.automationBrief,
+        automationCardCount:
+          overrides.automationCardCount ?? prefsRef.current.automationCardCount,
       };
       prefsRef.current = next;
       await progressRepo.savePreferences(targetUser.uid, {
@@ -107,15 +115,24 @@ export function usePreferencesAndImport({
   }, [persistPrefs, setPreferences]);
 
   const handleSaveAutomationPreferences = useCallback(
-    async (topic: string, brief: string): Promise<boolean> => {
+    async (
+      topic: string,
+      brief: string,
+      cardCount: AutomationCardCount = 'auto'
+    ): Promise<boolean> => {
       const cleanTopic = topic.trim().slice(0, 60) || 'AI Engineering';
       const cleanBrief = brief.trim().slice(0, 240);
+      const cleanCardCount: AutomationCardCount =
+        cardCount === 'auto'
+          ? 'auto'
+          : Math.min(Math.max(Math.round(cardCount), 5), 30);
       setErrorMessage(null);
       setStatusMessage(null);
       setPreferences((prev) => ({
         ...prev,
         automationTopic: cleanTopic,
         automationBrief: cleanBrief,
+        automationCardCount: cleanCardCount,
       }));
       const targetUser = auth.currentUser;
       if (!targetUser) return true;
@@ -123,8 +140,11 @@ export function usePreferencesAndImport({
         await persistPrefs(targetUser, {
           automationTopic: cleanTopic,
           automationBrief: cleanBrief,
+          automationCardCount: cleanCardCount,
         });
-        setStatusMessage(`已更新每日推薦設定：${cleanTopic}`);
+        const countLabel =
+          cleanCardCount === 'auto' ? 'AI 決定' : `${cleanCardCount} 張`;
+        setStatusMessage(`已更新每日推薦設定：${cleanTopic}（${countLabel}）`);
         return true;
       } catch (err) {
         setErrorMessage(formatUserError(err, '儲存每日推薦設定失敗。'));
