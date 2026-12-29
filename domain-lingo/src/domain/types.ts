@@ -90,6 +90,7 @@ export interface SourceMetadata {
   origin: CardOrigin;
   createdAt: string;
   topic: string;
+  masteryPercent?: number;
 }
 
 export interface ArchivedSourceItem extends SourceMetadata {
