@@ -12,16 +12,16 @@ describe('ImportDrawer', () => {
 
     render(<ImportDrawer open={true} onClose={onClose} onImport={onImport} />);
 
-    fireEvent.click(screen.getByRole('button', { name: '填入範例格式' }));
-    fireEvent.click(screen.getByRole('button', { name: '確認匯入' }));
+    fireEvent.click(screen.getByRole('button', { name: '範例' }));
+    fireEvent.click(screen.getByRole('button', { name: '匯入' }));
 
     await waitFor(() => {
-      expect(screen.getByText(/已成功匯入 1 張卡片/)).toBeInTheDocument();
+      expect(screen.getByText(/已匯入 1 張卡片/)).toBeInTheDocument();
       expect(screen.getByText(/偵測到重複卡片 ID/)).toBeInTheDocument();
     });
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole('button', { name: '完成關閉' }));
+    fireEvent.click(screen.getByRole('button', { name: '完成' }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -34,8 +34,8 @@ describe('ImportDrawer', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: '填入範例格式' }));
-    fireEvent.click(screen.getByRole('button', { name: '確認匯入' }));
+    fireEvent.click(screen.getByRole('button', { name: '範例' }));
+    fireEvent.click(screen.getByRole('button', { name: '匯入' }));
 
     await waitFor(() => {
       expect(onClose).toHaveBeenCalledTimes(2);

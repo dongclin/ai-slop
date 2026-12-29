@@ -1,6 +1,6 @@
 import type { DispatchFormat, MasteryTrend, ReviewRecord } from './types';
 
-export type CardStage = 'learn' | 'recall';
+export type CardStage = 'learn' | 'recall' | 'free_recall';
 export type StageOverride = 'auto' | CardStage;
 
 export interface MasteryBadgeInfo {
@@ -56,7 +56,8 @@ export function computeMasteryTrend(review: ReviewRecord | undefined): MasteryTr
  * Determines the optimal presentation format based on mastery weight and recent trend:
  * - low weight (<30) or struggling -> 'learn' (full sentence context)
  * - mid weight (30..59) or high-weight falling -> 'quiz' (4-choice warm-up / graceful step-down)
- * - high weight (>=60) and steady/rising -> 'recall' (independent cloze output)
+ * - mid-high weight (60..74) steady/rising -> 'recall' (independent cloze output)
+ * - high weight (>=75) steady/rising -> 'free_recall' (zero-cloze scenario-only active retrieval)
  */
 export function resolveDispatchFormat(
   review: ReviewRecord | undefined
@@ -70,20 +71,26 @@ export function resolveDispatchFormat(
   if (weight < 60 || trend === 'falling') {
     return 'quiz';
   }
+  if (weight >= 75) {
+    return 'free_recall';
+  }
   return 'recall';
 }
 
 /**
- * Resolves swipe-only card stage (Learn vs Recall) for pure swipe mode or manual overrides.
+ * Resolves swipe-only card stage (Learn vs Recall vs Free Recall) for pure swipe mode or manual overrides.
  */
 export function resolveCardStage(
   review: ReviewRecord | undefined,
   override: StageOverride = 'auto'
 ): CardStage {
-  if (override === 'learn' || override === 'recall') {
+  if (override === 'learn' || override === 'recall' || override === 'free_recall') {
     return override;
   }
-  return resolveDispatchFormat(review) === 'learn' ? 'learn' : 'recall';
+  const format = resolveDispatchFormat(review);
+  if (format === 'learn') return 'learn';
+  if (format === 'free_recall') return 'free_recall';
+  return 'recall';
 }
 
 /**

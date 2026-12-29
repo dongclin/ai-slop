@@ -103,7 +103,7 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
       />
     );
 
-    const topicInput = screen.getByLabelText('推薦主題標籤');
+    const topicInput = screen.getByLabelText('主題');
     expect(topicInput).toHaveValue('AI Engineering');
     expect(topicInput.className).toContain('dark:focus:bg-zinc-900');
 
@@ -120,13 +120,13 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'System Design' }));
     expect(topicInput).toHaveValue('System Design');
 
-    const briefInput = screen.getByLabelText('偏好條件描述（選填）');
+    const briefInput = screen.getByLabelText('篩選偏好（選填）');
     expect(briefInput.className).toContain('dark:focus:bg-zinc-900');
     fireEvent.change(briefInput, {
       target: { value: '優先找觀看次數高的系統架構英文訪談' },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: '儲存設定' }));
+    fireEvent.click(screen.getByRole('button', { name: '儲存' }));
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(
         'System Design',
@@ -208,12 +208,12 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
       />
     );
 
-    const urlInput = screen.getByLabelText('貼上 YouTube 連結（排入背景產卡）');
+    const urlInput = screen.getByLabelText('背景佇列');
     expect(urlInput.className).toContain('dark:focus:bg-zinc-900');
 
     // Invalid submission renders inline error inside drawer (not hidden behind backdrop)
     fireEvent.change(urlInput, { target: { value: 'https://example.com/bad' } });
-    fireEvent.click(screen.getByRole('button', { name: /排入背景產卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /排入佇列/ }));
     expect(await screen.findByRole('alert')).toBeInTheDocument();
 
     // Background prop refresh while drawer stays open must NOT wipe user's draft input
@@ -232,7 +232,7 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
     fireEvent.change(urlInput, {
       target: { value: 'https://www.youtube.com/watch?v=7_kbBlaCQ9k' },
     });
-    fireEvent.click(screen.getByRole('button', { name: /排入背景產卡/ }));
+    fireEvent.click(screen.getByRole('button', { name: /排入佇列/ }));
 
     await waitFor(() => {
       expect(onEnqueueFailing).toHaveBeenLastCalledWith(

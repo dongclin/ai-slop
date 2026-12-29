@@ -97,7 +97,7 @@ export function App() {
         onToggleStudyMode={(mode) => app.setStudyMode(mode)}
         onToggleSpeechRate={() => void app.handleToggleSpeechRate()}
         onToggleBookmark={(cardId) => void app.handleToggleBookmark(cardId)}
-        onSwipe={(outcome, format) => void app.handleSwipe(outcome, format)}
+        onSwipe={(outcome, format, meta) => void app.handleSwipe(outcome, format, meta)}
         onUndo={() => void app.handleUndo()}
         onSpeak={app.handleSpeak}
         onRestart={() => app.startSession(false)}

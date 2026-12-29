@@ -1,6 +1,7 @@
 import type {
   Card,
   DispatchFormat,
+  ReviewMeta,
   ReviewRecord,
   SwipeOutcome,
 } from '../domain/types';
@@ -25,7 +26,8 @@ export interface ReviewScheduler {
     outcome: SwipeOutcome,
     prev: ReviewRecord | undefined,
     nowMs: number,
-    format?: DispatchFormat
+    format?: DispatchFormat,
+    meta?: ReviewMeta
   ): ReviewRecord;
   requeueMissedCard(
     remainingQueue: Card[],

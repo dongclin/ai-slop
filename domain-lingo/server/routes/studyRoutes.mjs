@@ -75,6 +75,9 @@ export function createStudyRoutes({
           lapses: Number(r.lapses ?? 0),
           ...(typeof r.masteryWeight === 'number' ? { masteryWeight: r.masteryWeight } : {}),
           ...(Array.isArray(r.recentOutcomes) ? { recentOutcomes: r.recentOutcomes } : {}),
+          ...(typeof r.fsrsStability === 'number' ? { fsrsStability: r.fsrsStability } : {}),
+          ...(typeof r.fsrsDifficulty === 'number' ? { fsrsDifficulty: r.fsrsDifficulty } : {}),
+          ...(typeof r.fsrsState === 'number' ? { fsrsState: r.fsrsState } : {}),
           nextReviewAt: Number(r.nextReviewAt ?? 0),
           lastReviewedAt: Number(r.lastReviewedAt ?? 0),
         }));

@@ -165,7 +165,7 @@ export function ImportDrawer({
               id="import-drawer-title"
               className="text-base font-bold text-zinc-900 dark:text-zinc-100"
             >
-              新增學習教材
+              新增教材
             </h2>
           </div>
           <button
@@ -182,14 +182,14 @@ export function ImportDrawer({
           {/* Step 1: Copy Prompt or 1-Click Open External AI */}
           <div className="space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3.5 dark:border-emerald-900/70 dark:bg-emerald-950/35">
             <span className="block text-xs font-bold text-emerald-950 dark:text-emerald-200">
-              ① 產生並帶入 AI Prompt
+              ① AI Prompt
             </span>
 
             <input
               type="url"
               value={youtubeUrl}
               onChange={(e) => setYoutubeUrl(e.target.value)}
-              placeholder="選填：貼上 YouTube 連結（自動帶入原片網址）"
+              placeholder="YouTube 連結（選填）"
               className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-[11px] text-zinc-900 outline-none focus:border-zinc-900 dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400"
             />
 
@@ -249,7 +249,7 @@ export function ImportDrawer({
             {/* Prompt Card Count Picker (AI Auto vs Explicit Count) */}
             <div>
               <p className="mb-1 text-[10px] font-semibold text-emerald-900/80 dark:text-emerald-300/90">
-                產出卡片張數
+                產卡張數
               </p>
               <div
                 role="group"
@@ -334,14 +334,14 @@ export function ImportDrawer({
                 htmlFor="json-import-textarea"
                 className="text-xs font-bold text-zinc-800 dark:text-zinc-200"
               >
-                ② 貼上 AI 回傳的 JSON
+                ② 貼上 JSON
               </label>
               <button
                 type="button"
                 onClick={() => setRawText(SAMPLE_JSON)}
                 className="text-[11px] font-semibold text-[#2B4C7E] hover:underline dark:text-sky-400"
               >
-                填入範例格式
+                範例
               </button>
             </div>
 
@@ -369,7 +369,7 @@ export function ImportDrawer({
               role="status"
               className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:border-emerald-900/70 dark:bg-emerald-950/60 dark:text-emerald-200"
             >
-              已成功匯入 {importedCount} 張卡片（請留意以下提示）：
+              已匯入 {importedCount} 張卡片：
             </div>
           )}
 
@@ -388,7 +388,7 @@ export function ImportDrawer({
               onClick={handleClose}
               className="flex-1 rounded-2xl border border-stone-200 bg-stone-50 py-3 text-sm font-semibold text-stone-700 hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
-              {importedCount !== null ? '完成關閉' : '取消'}
+              {importedCount !== null ? '完成' : '取消'}
             </button>
             <button
               type="button"
@@ -396,7 +396,7 @@ export function ImportDrawer({
               onClick={() => void handleJsonSubmit()}
               className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-semibold text-white transition hover:bg-zinc-800 disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
             >
-              {submitting ? '匯入中...' : '確認匯入'}
+              {submitting ? '匯入中...' : '匯入'}
             </button>
           </div>
         </div>

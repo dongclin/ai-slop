@@ -193,7 +193,7 @@ export function QuizCard({
                   : 'text-red-600 dark:text-red-400'
               }`}
             >
-              {isCorrect ? '✓ 答對了！這句記下來' : '✕ 差一點，已標記稍後再考'}
+              {isCorrect ? '✓ 答對' : '✕ 稍後重測'}
             </span>
 
             <div className="flex items-center gap-1.5">

@@ -98,7 +98,7 @@ describe('HomeView', () => {
     fireEvent.click(screen.getByRole('button', { name: '切換為深色模式' }));
     expect(onToggleTheme).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: /匯出目前詞庫（JSON）/ }));
+    fireEvent.click(screen.getByRole('button', { name: /匯出 JSON/ }));
     expect(onExportBackup).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: '立即更新' }));
@@ -146,7 +146,7 @@ describe('HomeView', () => {
     );
 
     expect(screen.getByText('你的字卡庫目前是空的')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /新增學習教材/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /新增教材/ })).toBeInTheDocument();
   });
 
   // Verifies Local Player mode keeps prominent Add CTA below Hero Card, footer version+Local indicator, and subtle JSON export.
@@ -191,7 +191,7 @@ describe('HomeView', () => {
     const footer = screen.getByRole('contentinfo');
     expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+ · Local/)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /匯出目前詞庫（JSON）/ }));
+    fireEvent.click(screen.getByRole('button', { name: /匯出 JSON/ }));
     expect(onExportBackup).toHaveBeenCalledTimes(1);
   });
 

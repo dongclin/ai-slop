@@ -3,6 +3,7 @@ import type { SpeechService } from '../../audio/interface';
 import type {
   Card,
   DispatchFormat,
+  ReviewMeta,
   ReviewRecord,
   StudyMode,
   SwipeOutcome,
@@ -178,7 +179,7 @@ export function useStudySession({
   );
 
   const handleSwipe = useCallback(
-    async (outcome: SwipeOutcome, format?: DispatchFormat) => {
+    async (outcome: SwipeOutcome, format?: DispatchFormat, meta?: ReviewMeta) => {
       if (sessionQueue.length === 0) return;
       speech.stop();
 
@@ -211,7 +212,8 @@ export function useStudySession({
         outcome,
         prevReview,
         Date.now(),
-        format
+        format,
+        meta
       );
 
       setReviews((prev) => {
@@ -222,9 +224,11 @@ export function useStudySession({
 
       if (outcome === 'got_it') {
         setSessionCompleted((c) => c + 1);
-        showUndoToast('已記錄「相對理解」');
+        showUndoToast(
+          meta?.usedHint ? '已熟悉（含提示）' : '已熟悉'
+        );
       } else {
-        showUndoToast('已記錄「相對不理解」，稍後再派發');
+        showUndoToast('待重練');
       }
 
       if (!activeUser) return;

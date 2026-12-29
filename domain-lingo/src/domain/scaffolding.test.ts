@@ -106,7 +106,7 @@ describe('Weight + Trend adaptive scaffolding & dispatch', () => {
       )
     ).toBe('learn');
 
-    // High weight steady/rising -> independent cloze recall
+    // Mid-high weight (60..74) steady/rising -> independent cloze recall
     expect(
       resolveDispatchFormat(
         makeReview({
@@ -115,6 +115,26 @@ describe('Weight + Trend adaptive scaffolding & dispatch', () => {
         })
       )
     ).toBe('recall');
+
+    // High weight (>=75) steady/rising -> Stage 4 zero-cloze free_recall
+    expect(
+      resolveDispatchFormat(
+        makeReview({
+          masteryWeight: 75,
+          recentOutcomes: ['got_it', 'got_it'],
+        })
+      )
+    ).toBe('free_recall');
+
+    // High weight (>=75) falling -> still steps down to quiz
+    expect(
+      resolveDispatchFormat(
+        makeReview({
+          masteryWeight: 82,
+          recentOutcomes: ['got_it', 'again'],
+        })
+      )
+    ).toBe('quiz');
   });
 
   it('formats minimalist mastery & trend pills cleanly', () => {

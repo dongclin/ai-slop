@@ -169,7 +169,7 @@ export function AutomationSettingsDrawer({
             className="inline-flex items-center gap-1.5 text-base font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100"
           >
             <SlidersHorizontal className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            每日推薦與背景佇列
+            每日推薦
           </h2>
           <button
             type="button"
@@ -198,7 +198,7 @@ export function AutomationSettingsDrawer({
               className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-950 dark:text-emerald-200"
             >
               <Link2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              貼上 YouTube 連結（排入背景產卡）
+              背景佇列
             </label>
             <div className="flex gap-2">
               <input
@@ -212,7 +212,7 @@ export function AutomationSettingsDrawer({
                     void handleEnqueue();
                   }
                 }}
-                placeholder="https://youtu.be/... 或 youtube.com/watch?v=..."
+                placeholder="YouTube 連結"
                 className="min-w-0 flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white dark:border-emerald-800/70 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-emerald-400 dark:focus:bg-zinc-900"
               />
               <button
@@ -221,26 +221,19 @@ export function AutomationSettingsDrawer({
                 onClick={() => void handleEnqueue()}
                 className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-45"
               >
-                {enqueueing ? '送出中…' : '排入背景產卡'}
+                {enqueueing ? '送出中…' : '排入佇列'}
               </button>
             </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-emerald-900/75 dark:text-emerald-300/80">
-              送出後會先顯示在首頁待處理區，交由你的 Agent 在背景產卡並送進今日推薦。
-            </p>
           </div>
         )}
 
-        <p className="text-xs leading-relaxed text-stone-500 dark:text-zinc-400">
-          每日自動化排程會優先處理待處理連結，沒連結時則依下方主題與描述挑高觀看影片送到「今日推薦」。
-        </p>
-
-        <div className="mt-3.5 space-y-3.5">
+        <div className="space-y-3.5">
           <div>
             <label
               htmlFor="automation-topic-input"
               className="mb-1.5 block text-xs font-bold text-zinc-800 dark:text-zinc-200"
             >
-              推薦主題標籤
+              主題
             </label>
             <div className="mb-2 flex flex-wrap gap-1.5">
               {topicChoices.map((choice) => (
@@ -270,14 +263,9 @@ export function AutomationSettingsDrawer({
           </div>
 
           <div>
-            <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                每次產出卡片張數
-              </span>
-              <span className="text-[10px] text-stone-400 dark:text-zinc-500">
-                佇列與每日推薦共用
-              </span>
-            </div>
+            <span className="mb-1.5 block text-xs font-bold text-zinc-800 dark:text-zinc-200">
+              產卡張數
+            </span>
             <div
               role="group"
               aria-label="選擇自動化產卡張數"
@@ -307,7 +295,7 @@ export function AutomationSettingsDrawer({
                 htmlFor="automation-brief-input"
                 className="text-xs font-bold text-zinc-800 dark:text-zinc-200"
               >
-                偏好條件描述（選填）
+                篩選偏好（選填）
               </label>
               <span className="text-[10px] text-stone-400 dark:text-zinc-500">
                 {draftBrief.length}/240
@@ -319,7 +307,7 @@ export function AutomationSettingsDrawer({
               maxLength={240}
               value={draftBrief}
               onChange={(e) => setDraftBrief(e.target.value)}
-              placeholder="例：優先找觀看次數高、口語自然的 AI Agent 與系統架構英文影片"
+              placeholder="例：高觀看次數、口語自然的 AI Agent 訪談"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 p-3 text-sm leading-relaxed text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
             />
           </div>
@@ -340,7 +328,7 @@ export function AutomationSettingsDrawer({
             onClick={() => void handleSubmit()}
             className="flex-1 rounded-2xl bg-zinc-900 py-3 text-sm font-bold text-white transition hover:bg-zinc-800 disabled:opacity-45 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
           >
-            {saving ? '儲存中...' : '儲存設定'}
+            {saving ? '儲存中...' : '儲存'}
           </button>
         </div>
       </div>
