@@ -241,4 +241,37 @@ describe('Domain Lingo High-Signal Architecture, Compliance & Boundary Guards', 
       else process.env.K_SERVICE = prevKService;
     }
   });
+
+  /**
+   * High-level purpose:
+   * Keep Antigravity workspace skill auto-discovery (.agents/skills.json) and SKILL.md
+   * metadata valid and aligned with the current FSRS engine so cloning/attaching the repo works out of the box.
+   */
+  it('5. Validates Antigravity skill discovery manifest and domain-lingo-deck SKILL.md metadata', () => {
+    const skillPath = path.join(ROOT_DIR, 'skills', 'domain-lingo-deck', 'SKILL.md');
+    expect(fs.existsSync(skillPath), 'skills/domain-lingo-deck/SKILL.md must exist').toBe(true);
+
+    const skillContent = fs.readFileSync(skillPath, 'utf8');
+    expect(skillContent).toMatch(/^---\nname:\s*domain-lingo-deck\ndescription:\s*.+\n---/m);
+    expect(skillContent).toContain('FSRS');
+    expect(skillContent).not.toContain('Leitner SRS');
+
+    // When running inside the ai-slop monorepo, root .agents/skills.json must resolve to domain-lingo/skills
+    const monorepoRoot = path.resolve(ROOT_DIR, '..');
+    const rootSkillsManifest = path.join(monorepoRoot, '.agents', 'skills.json');
+    if (fs.existsSync(path.join(monorepoRoot, '.git'))) {
+      expect(
+        fs.existsSync(rootSkillsManifest),
+        'Monorepo root .agents/skills.json must exist for Antigravity auto-discovery'
+      ).toBe(true);
+      const parsed = JSON.parse(fs.readFileSync(rootSkillsManifest, 'utf8')) as {
+        entries?: Array<{ path?: string }>;
+      };
+      expect(Array.isArray(parsed.entries)).toBe(true);
+      const resolvedDirs = (parsed.entries ?? []).map((entry) =>
+        path.resolve(monorepoRoot, String(entry.path ?? ''))
+      );
+      expect(resolvedDirs).toContain(path.join(ROOT_DIR, 'skills'));
+    }
+  });
 });

@@ -5,7 +5,7 @@ description: Use when turning a YouTube link, transcript, or study notes into a 
 
 # Domain Lingo Standalone Deck
 
-Generate a compliant `Card[]` JSON deck (pasteable into Domain Lingo's Import Drawer) and optionally compile it into a self-contained single-file Domain Lingo HTML app (60fps swipe, Leitner SRS, 4-choice quiz, Light/Dark mode, and `±3s` YouTube clip shadowing)—with zero GCP setup and zero deployment.
+Generate a compliant `Card[]` JSON deck (pasteable into Domain Lingo's Import Drawer) and optionally compile it into a self-contained single-file Domain Lingo HTML app (60fps swipe, FSRS spaced repetition across `Learn → Quiz → Cloze → Free Recall`, Light/Dark mode, and `±3s` YouTube clip shadowing)—with zero GCP setup and zero deployment.
 
 ## Non-Negotiable Rules
 
@@ -41,7 +41,7 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
 |---|---|
 | `id` | Unique, `^[a-zA-Z0-9._-]{1,100}$` (no `..` or `__`), e.g. `yt-<videoId>-01` |
 | `topic` | **Single uniform tag** for every card in the batch (e.g. `AI Engineering`) |
-| `language` | `"en"` (or `"ja"` for Japanese decks; preserved in data model & TTS) |
+| `language` | `"en"` |
 | `sourceTitle` | Clean video/material title (from oEmbed or user) |
 | `sourceUrl` | Canonical `https://youtu.be/<11-char-id>?t=<startSec>` (or `""` if no video) |
 | `timestamp` / `endTimestamp` | `MM:SS` start and end of the sentence (drives `±3s` clip shadowing; default `+6s` if end omitted) |
@@ -49,7 +49,7 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
 | `answerPhrase` | **One contiguous phrase** appearing verbatim in `fullSentenceEn`; never join phrases with `/` |
 | `fullSentenceEn` | Concise, natural single spoken sentence (filler words removed) |
 | `clozeEn` | `fullSentenceEn` with `answerPhrase` replaced by a single uniform `"____"` |
-| `plainEn` | Simpler plain-English paraphrase (or `"平假名讀音｜較白話日文說法"` for JA) |
+| `plainEn` | Simpler plain-English paraphrase |
 | `nuanceZh` | Register, tone, and when native speakers use it (Taiwan Traditional Chinese) |
 | `cardType` | `"term"` \| `"metaphor"` \| `"frame"` |
 

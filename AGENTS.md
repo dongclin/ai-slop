@@ -10,7 +10,7 @@ This repository hosts independent applications, each in its own top-level direct
 
 ## Global Rules
 
-1. **Folder isolation**: Treat each top-level app as a standalone codebase. Never edit files outside the target app directory (except updating root `README.md`, root `AGENTS.md`, or `.github/workflows/<app>-ci.yml` when adding/renaming an app or syncing its version). Do not add root-level workspaces or shared lockfiles.
+1. **Folder isolation**: Treat each top-level app as a standalone codebase. Never edit files outside the target app directory (except updating root `README.md`, root `AGENTS.md`, `.agents/skills.json`, or `.github/workflows/<app>-ci.yml` when adding/renaming an app, registering workspace skills, or syncing its version). Do not add root-level workspaces or shared lockfiles.
 2. **No PII or secrets**: Never commit personal emails, GCP project IDs/numbers, Firebase API keys, private Sheet/Doc IDs, service account keys, `.env.local`, `.firebaserc`, or `firebase-applet-config.json`. Keep only `.example` templates in Git and inject real values at build/deploy time.
 3. **Path-scoped CI**: Put each app's CI in `.github/workflows/<app-name>-ci.yml` with `paths: ['<app-name>/**', '.github/workflows/<app-name>-ci.yml']` and `defaults.run.working-directory: <app-name>`.
 4. **Adding a new app**: Create `<new-app>/` with its own `README.md` and `AGENTS.md`, add a row to root `README.md` and `AGENTS.md`, and add `.github/workflows/<new-app>-ci.yml`.

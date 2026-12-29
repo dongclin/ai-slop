@@ -229,11 +229,12 @@ describe('Zero-GCP Local Staging Full-Stack E2E (Real TCP Express BFF + InMemory
       expect(screen.getByText('你的字卡庫目前是空的')).toBeInTheDocument();
     });
 
-    // 3. Switching to Stranger triggers real HTTP 403 and MUST stay on the allowlist block screen
+    // 3. Switching to Stranger triggers real HTTP 403 and MUST stay on the personal-space block screen
     fireEvent.click(screen.getByRole('button', { name: 'Stranger (403)' }));
     await waitFor(() => {
-      expect(screen.getByText('此帳號尚未加入授權白名單')).toBeInTheDocument();
-      expect(screen.getByText('Zero-Trust 白名單保護')).toBeInTheDocument();
+      expect(screen.getByText('此帳號無存取權限')).toBeInTheDocument();
+      expect(screen.getByText('個人專屬空間')).toBeInTheDocument();
+      expect(screen.queryByText(/與 AI 功能/)).not.toBeInTheDocument();
     });
   });
 });

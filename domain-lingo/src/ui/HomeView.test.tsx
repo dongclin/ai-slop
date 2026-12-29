@@ -314,4 +314,53 @@ describe('HomeView', () => {
     fireEvent.click(within(footer).getByRole('button', { name: '使用導覽' }));
     expect(await screen.findByText('30 秒看懂玩法')).toBeInTheDocument();
   });
+
+  // Guards single-owner 403 & signed-out UX: clear personal-space copy without stale allowlist/AI jargon, plus noreferrer Local Player escape hatch to prevent Referer leakage.
+  it('shows personal-space 403 screen with safe noreferrer Local Player link and clean signed-out copy', () => {
+    const onSignOut = vi.fn();
+    const baseProps = {
+      userEmail: 'stranger@example.com' as string | null,
+      accessDenied: true,
+      displayMode: 'compact' as const,
+      topicSummaries: [],
+      sourceTitles: [],
+      activeTopic: 'ALL',
+      activeSource: 'ALL',
+      dueCount: 0,
+      totalActiveCount: 0,
+      bookmarkedCount: 0,
+      sessionLimit: 20,
+      statusMessage: null,
+      errorMessage: null,
+      needsExternalSignInUrl: null,
+      onSelectTopic: vi.fn(),
+      onSelectSource: vi.fn(),
+      onChangeSessionLimit: vi.fn(),
+      onToggleDisplayMode: vi.fn(),
+      onStartStudy: vi.fn(),
+      onOpenVocabBook: vi.fn(),
+      onImportPack: vi.fn(),
+      onSignIn: vi.fn(),
+      onSignOut,
+    };
+
+    const { rerender } = render(<HomeView {...baseProps} />);
+    expect(screen.getByText('個人專屬空間')).toBeInTheDocument();
+    expect(screen.getByText('此帳號無存取權限')).toBeInTheDocument();
+    expect(screen.queryByText(/白名單/)).not.toBeInTheDocument();
+
+    const localPlayerLink = screen.getByRole('link', { name: /免登入體驗 Local Player/ });
+    expect(localPlayerLink).toHaveAttribute('href', 'https://dongclin.github.io/ai-slop/domain-lingo/');
+    expect(localPlayerLink).toHaveAttribute('target', '_blank');
+    expect(localPlayerLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+    fireEvent.click(screen.getByRole('button', { name: /切換 Google 帳號/ }));
+    expect(onSignOut).toHaveBeenCalledTimes(1);
+
+    // Signed-out screen avoids multi-tenant self-signup phrasing
+    rerender(<HomeView {...baseProps} userEmail={null} accessDenied={false} />);
+    expect(screen.getByText('個人專屬空間')).toBeInTheDocument();
+    expect(screen.queryByText(/與他人資料完全隔離/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /使用 Google 帳號登入/ })).toBeInTheDocument();
+  });
 });
