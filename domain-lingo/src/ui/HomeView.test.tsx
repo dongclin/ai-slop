@@ -32,6 +32,7 @@ describe('HomeView', () => {
                 origin: 'json_import',
                 createdAt: '2026-12-26',
                 topic: 'AI Engineering',
+                masteryPercent: 72,
               },
             ],
             [
@@ -42,6 +43,7 @@ describe('HomeView', () => {
                 origin: 'automation',
                 createdAt: '2026-12-28',
                 topic: 'AI Engineering',
+                masteryPercent: 0,
               },
             ],
           ])
@@ -78,9 +80,15 @@ describe('HomeView', () => {
     expect(within(header).queryByRole('button', { name: /新增教材/ })).not.toBeInTheDocument();
     expect(within(footer).getByText(/Domain Lingo v\d+\.\d+\.\d+ · alice/)).toBeInTheDocument();
 
-    // Source list renders quiet topic · origin · date micro-subtitle
+    // Source list renders quiet topic · origin · date micro-subtitle and bottom-edge mastery hairline
     expect(screen.getByText('AI Engineering · 手動匯入 · 2026-12-26')).toBeInTheDocument();
     expect(screen.getByText('AI Engineering · 自動推薦 · 2026-12-28')).toBeInTheDocument();
+    const syntaxBar = screen.getByRole('progressbar', { name: 'Syntax #1064 總熟悉度 72%' });
+    expect(syntaxBar).toHaveAttribute('aria-valuenow', '72');
+    expect(syntaxBar.firstElementChild).toHaveStyle({ width: '72%' });
+    const dailyBar = screen.getByRole('progressbar', { name: 'Daily AI Agents 總熟悉度 0%' });
+    expect(dailyBar).toHaveAttribute('aria-valuenow', '0');
+    expect(dailyBar.firstElementChild).toHaveStyle({ width: '0%' });
 
     // Single prominent 新增教材 CTA lives below Hero Card; no bulky 詞庫管理 card
     expect(screen.getAllByRole('button', { name: /新增教材/ })).toHaveLength(1);

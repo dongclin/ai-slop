@@ -85,7 +85,7 @@ export function SourceListSection({
               return (
                 <div
                   key={title}
-                  className={`rounded-2xl border transition ${
+                  className={`overflow-hidden rounded-2xl border transition ${
                     selected
                       ? 'border-zinc-900 bg-zinc-900 text-white dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
                       : 'border-stone-200/90 bg-white text-zinc-800 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100'
@@ -175,6 +175,12 @@ export function SourceListSection({
                     </div>
                   </div>
 
+                  <SourceMasteryLine
+                    title={title}
+                    percent={meta?.masteryPercent ?? 0}
+                    selected={selected}
+                  />
+
                   {isRenaming && onRenameSource && (
                     <div className="flex items-center gap-2 rounded-b-2xl border-t border-stone-200/80 bg-stone-50 px-3.5 py-2.5 text-zinc-900 dark:border-zinc-800 dark:bg-zinc-950/70 dark:text-zinc-100">
                       <input
@@ -250,7 +256,7 @@ export function SourceListSection({
                 return (
                   <div
                     key={src.title}
-                    className="rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400"
+                    className="overflow-hidden rounded-2xl border border-stone-200/80 bg-stone-50/70 text-stone-600 dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-400"
                   >
                     <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 text-xs">
                       <span className="min-w-0 flex-1">
@@ -295,6 +301,13 @@ export function SourceListSection({
                       </div>
                     </div>
 
+                    <SourceMasteryLine
+                      title={src.title}
+                      percent={src.masteryPercent ?? 0}
+                      selected={false}
+                      muted
+                    />
+
                     {isConfirmingDelete && onDeleteSource && (
                       <DeleteConfirmBar
                         message="確定永久刪除教材與所有單字卡？"
@@ -313,6 +326,47 @@ export function SourceListSection({
         </section>
       )}
     </>
+  );
+}
+
+function SourceMasteryLine({
+  title,
+  percent,
+  selected,
+  muted = false,
+}: {
+  title: string;
+  percent: number;
+  selected: boolean;
+  muted?: boolean;
+}) {
+  const clamped = Math.min(Math.max(Math.round(percent), 0), 100);
+  const fillTone =
+    clamped >= 35
+      ? 'bg-gradient-to-r from-emerald-500 to-teal-400'
+      : 'bg-gradient-to-r from-amber-500 to-amber-400';
+
+  return (
+    <div
+      role="progressbar"
+      aria-label={`${title} 總熟悉度 ${clamped}%`}
+      aria-valuenow={clamped}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      title={`總熟悉度 ${clamped}%`}
+      className={`h-[3px] w-full ${
+        selected
+          ? 'bg-white/15 dark:bg-zinc-950/15'
+          : 'bg-stone-100 dark:bg-zinc-800/80'
+      }`}
+    >
+      <div
+        style={{ width: `${clamped}%` }}
+        className={`h-full transition-all duration-300 ${fillTone} ${
+          muted ? 'opacity-65' : ''
+        }`}
+      />
+    </div>
   );
 }
 

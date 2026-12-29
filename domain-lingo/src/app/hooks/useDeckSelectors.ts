@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { deriveMasteryWeight } from '../../domain/scaffolding';
 import type {
   ArchivedSourceItem,
   Card,
@@ -61,13 +62,15 @@ export function useDeckSelectors({
   }, [languageFilteredCards, reviews, nowTick]);
 
   const sourceMetadata = useMemo(() => {
-    const map = new Map<string, SourceMetadata>();
+    const acc = new Map<string, SourceMetadata & { masterySum: number }>();
     for (const card of cards) {
       if (card.status !== 'active') continue;
       const date = normalizeDate(card.createdAt);
-      const prev = map.get(card.sourceTitle);
+      const weight = deriveMasteryWeight(reviews.get(card.id));
+      const prev = acc.get(card.sourceTitle);
       if (prev) {
         prev.count += 1;
+        prev.masterySum += weight;
         if (date && date > prev.createdAt) {
           prev.createdAt = date;
         }
@@ -75,17 +78,29 @@ export function useDeckSelectors({
           prev.origin = 'automation';
         }
       } else {
-        map.set(card.sourceTitle, {
+        acc.set(card.sourceTitle, {
           count: 1,
           language: cardLanguage(card),
           origin: card.origin,
           createdAt: date,
           topic: card.topic,
+          masterySum: weight,
         });
       }
     }
+    const map = new Map<string, SourceMetadata>();
+    for (const [title, entry] of acc.entries()) {
+      map.set(title, {
+        count: entry.count,
+        language: entry.language,
+        origin: entry.origin,
+        createdAt: entry.createdAt,
+        topic: entry.topic,
+        masteryPercent: Math.round(entry.masterySum / entry.count),
+      });
+    }
     return map;
-  }, [cards]);
+  }, [cards, reviews]);
 
   const sourceTitles = useMemo<string[]>(() => {
     const set = new Set<string>();
@@ -102,15 +117,17 @@ export function useDeckSelectors({
   }, [languageFilteredCards, activeTopic, sourceMetadata]);
 
   const archivedSources = useMemo<ArchivedSourceItem[]>(() => {
-    const map = new Map<string, ArchivedSourceItem>();
+    const acc = new Map<string, ArchivedSourceItem & { masterySum: number }>();
     for (const card of cards) {
       if (card.status !== 'archived') {
         continue;
       }
       const date = normalizeDate(card.createdAt);
-      const existing = map.get(card.sourceTitle);
+      const weight = deriveMasteryWeight(reviews.get(card.id));
+      const existing = acc.get(card.sourceTitle);
       if (existing) {
         existing.count += 1;
+        existing.masterySum += weight;
         if (date && date > existing.createdAt) {
           existing.createdAt = date;
         }
@@ -118,20 +135,26 @@ export function useDeckSelectors({
           existing.origin = 'automation';
         }
       } else {
-        map.set(card.sourceTitle, {
+        acc.set(card.sourceTitle, {
           title: card.sourceTitle,
           count: 1,
           language: cardLanguage(card),
           origin: card.origin,
           createdAt: date,
           topic: card.topic,
+          masterySum: weight,
         });
       }
     }
-    return Array.from(map.values()).sort(
-      (a, b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title)
-    );
-  }, [cards]);
+    return Array.from(acc.values())
+      .map(({ masterySum, ...item }) => ({
+        ...item,
+        masteryPercent: Math.round(masterySum / item.count),
+      }))
+      .sort(
+        (a, b) => b.createdAt.localeCompare(a.createdAt) || a.title.localeCompare(b.title)
+      );
+  }, [cards, reviews]);
 
   const inboxSources = useMemo<InboxSourceGroup[]>(() => {
     const map = new Map<string, InboxSourceGroup & { latestDate: string }>();
