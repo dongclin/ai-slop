@@ -191,6 +191,8 @@ describe('Domain Lingo High-Signal Architecture, Compliance & Boundary Guards', 
     expect(isSafeCardId('other__card')).toBe(false);
     expect(() => buildOwnerDocId('uid_1', 'card-1')).not.toThrow();
     expect(() => buildOwnerDocId('../evil', 'card-1')).toThrow('INVALID_OWNER_ID');
+    expect(() => buildOwnerDocId('uid__spoof', 'card-1')).toThrow('INVALID_OWNER_ID');
+    expect(() => buildOwnerDocId('uid..spoof', 'card-1')).toThrow('INVALID_OWNER_ID');
 
     expect(() =>
       sanitizeCardInput(

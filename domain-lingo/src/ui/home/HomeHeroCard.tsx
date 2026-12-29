@@ -9,7 +9,13 @@ function resolveLocalPlayerUrl(): string | null {
   const configured = String(env.VITE_LOCAL_PLAYER_URL ?? '').trim();
   if (!configured) return DEFAULT_LOCAL_PLAYER_URL;
   if (configured.toLowerCase() === 'none') return null;
-  return /^https:\/\//i.test(configured) ? configured : null;
+  try {
+    const parsed = new URL(configured);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export function HomeHeroCard({

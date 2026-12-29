@@ -20,7 +20,13 @@ export function isSafeCardId(id) {
 }
 
 export function buildOwnerDocId(ownerId, cardId) {
-  if (!ownerId || typeof ownerId !== 'string' || !/^[a-zA-Z0-9._-]{1,128}$/.test(ownerId)) {
+  if (
+    !ownerId ||
+    typeof ownerId !== 'string' ||
+    !/^[a-zA-Z0-9._-]{1,128}$/.test(ownerId) ||
+    ownerId.includes('..') ||
+    ownerId.includes('__')
+  ) {
     throw new Error('INVALID_OWNER_ID');
   }
   if (!isSafeCardId(cardId)) {

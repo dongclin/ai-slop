@@ -544,7 +544,7 @@ describe('Daily Automation API & Inbox Lifecycle Security Suite', () => {
 
       const previewA = await request(appWithDist)
         .get('/registerSW.js')
-        .set('Host', 'preview---domain-english-swipe-atawckqx5q-as.a.run.app')
+        .set('Host', 'preview---example-app-abc1234567-as.a.run.app')
         .expect(200);
       expect(previewA.text).toContain('r.unregister()');
       expect(previewA.headers['vary']).toMatch(/Host/i);
@@ -552,13 +552,13 @@ describe('Daily Automation API & Inbox Lifecycle Security Suite', () => {
 
       const previewRegional = await request(appWithDist)
         .get('/registerSW.js')
-        .set('Host', 'preview---domain-english-swipe-123456.asia-southeast1.run.app')
+        .set('Host', 'preview---example-app-123456.asia-southeast1.run.app')
         .expect(200);
       expect(previewRegional.text).toContain('r.unregister()');
 
       const prodSpoofed = await request(appWithDist)
         .get('/registerSW.js')
-        .set('Host', 'domain-english-swipe-atawckqx5q-as.a.run.app')
+        .set('Host', 'example-app-abc1234567-as.a.run.app')
         .set('X-Forwarded-Host', 'preview---spoofed-hash.a.run.app')
         .expect(200);
       expect(prodSpoofed.text).toContain('PROD_SW_SCRIPT');

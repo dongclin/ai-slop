@@ -58,14 +58,14 @@ All cards in one deck share **one unified `topic`** and **one unified `sourceTit
 1. Write validated `Card[]` JSON outside Git (e.g. `/tmp/deck-cards.json`).
 2. If `domain-lingo/` is present, compile and clean up:
    ```bash
-   test -d node_modules || bun install
+   test -d node_modules || bun install --frozen-lockfile
    node scripts/build-sandbox.mjs --cards /tmp/deck-cards.json /path/to/deck.html
    rm -rf dist-sandbox
    ```
 3. Verify output HTML contains `window.__DOMAIN_LINGO_SANDBOX__ = true` and `window.__DOMAIN_LINGO_INITIAL_CARDS__`, zero external `<script src=` tags, and clean `git status`.
 4. **Deliver for Mobile & Desktop**:
    - **Mobile / zero-terminal**: Give the validated `Card[]` JSON block to paste into the public zero-GCP Local Player (`https://dongclin.github.io/ai-slop/domain-lingo/`). State stays **strictly in-memory per tab** (zero `localStorage` card persistence; tap **匯出目前詞庫（JSON）** to save) with full `±3s` YouTube clip playback.
-   - **Desktop local**: Serve the compiled HTML over `http://localhost` so YouTube embeds have a valid HTTP origin (`python3 -m http.server 8765 --directory /path/to/output_dir`).
+   - **Desktop local**: Serve the compiled HTML over loopback `http://127.0.0.1` so YouTube embeds have a valid HTTP origin without exposing files to your LAN (`python3 -m http.server 8765 --bind 127.0.0.1 --directory /path/to/output_dir`).
    - **Remote VM**: Deliver the `.html` Artifact plus the JSON block for the public Local Player. *(Note: Google AI Studio Free Tier inputs may be used by Google to improve products; advise Paid Tier or manual notes for private content.)*
 
 ## Red Flags — STOP

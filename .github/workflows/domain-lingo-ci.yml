@@ -14,6 +14,9 @@ on:
       - '.agents/skills.json'
       - '.github/workflows/domain-lingo-ci.yml'
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest

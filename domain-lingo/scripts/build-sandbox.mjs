@@ -73,7 +73,7 @@ html = html.replace(/<link[^>]*rel="(manifest|icon|apple-touch-icon)"[^>]*>\s*/g
 if (playerMode) {
   const securityMeta = [
     '<meta name="referrer" content="strict-origin-when-cross-origin" />',
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com; connect-src 'none'; base-uri 'none';" />`,
+    `<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; frame-src https://www.youtube-nocookie.com; connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';" />`,
   ].join('\n    ');
   html = html.replace('</head>', () => `    ${securityMeta}\n  </head>`);
 }
