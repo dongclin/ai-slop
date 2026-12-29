@@ -22,7 +22,7 @@ Try Domain Lingo immediately with **zero GCP setup, zero backend, and zero sign-
 1. **Public Local Player (recommended for mobile & desktop)**: Open [`https://dongclin.github.io/ai-slop/domain-lingo/`](https://dongclin.github.io/ai-slop/domain-lingo/). Cards and review state stay **strictly in-memory for the current tab** (no `localStorage` persistence; clears on reload/close, with one-click JSON backup export) and support full inline `±3s` YouTube clip shadowing.
 2. **Generate cards with your own AI or Agent Skill**:
    - Tap **＋ 新增教材** in the Local Player to pick a topic tag and card count, copy the formatted prompt into Gemini / ChatGPT, and paste the JSON back, **or**
-   - Install [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (`/domain-lingo-deck`) in your AI agent to turn a YouTube link (via your own Google AI Studio key) or transcript into an importable JSON pack or standalone HTML deck. *(Note: Google AI Studio Free Tier inputs may be used by Google to improve products; use Paid Tier or manual notes for private content.)*
+   - Clone or attach this repository in Antigravity (auto-discovered via root `.agents/skills.json`), or load [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (`/domain-lingo-deck`) in your AI agent to turn a YouTube link (via your own Google AI Studio key) or transcript into an importable JSON pack or standalone HTML deck. *(Note: Google AI Studio Free Tier inputs may be used by Google to improve products; use Paid Tier or manual notes for private content.)*
 
 ## Local Full-Stack Staging (Contributors — No GCP Needed)
 
@@ -48,14 +48,14 @@ bun run prepush
 - **Bring-your-own-AI import ($0 server AI cost, no scraping)**: Pick a topic tag and card count (AI-decided or fixed), launch Gemini / ChatGPT / AI Studio with the formatted prompt, and paste the JSON directly into your deck.
 - **Optional personal automation inbox & queue (Self-Host)**: Connect your own scheduled agent via fail-closed owner endpoints to process queued YouTube links and daily recommendations into a reviewable inbox before adding them to your deck.
 - **Material management & Light / Dark mode**: Rename, archive, restore, or delete sources—with at-a-glance mastery progress, origin/date metadata, and OS-aware Light / Dark mode.
-- **No-webapp standalone deck skill**: Use [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (or `node scripts/build-sandbox.mjs --cards <cards.json> <output.html>`) to compile custom cards into a single offline HTML file without deploying a backend.
+- **No-webapp standalone deck skill**: Auto-discovered in Antigravity via `.agents/skills.json` ([`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md)), or run `node scripts/build-sandbox.mjs --cards <cards.json> <output.html>` to compile custom cards into a single offline HTML file without deploying a backend.
 
 ## Architecture
 
 Domain Lingo supports two runtime modes from the same React PWA codebase, with **zero backend AI cost** (cards are generated externally via your own Gemini / ChatGPT prompt, `/domain-lingo-deck` skill, or personal `/automation` agent):
 
 - **Zero-GCP Local Player (GitHub Pages / Offline HTML)**: Runs 100% in the browser with strictly in-memory state per tab (no backend, no sign-in, no `localStorage` card persistence).
-- **Self-Host Cloud Run (Zero-Trust BFF)**: All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified Google Firebase ID token on `ALLOWLIST_EMAILS`, while optional `/api/automation/*` endpoints stay fail-closed `404` unless explicitly configured for the owner UID.
+- **Single-Owner Self-Host Cloud Run (Zero-Trust BFF)**: All database reads and writes go through the Express BFF using Firebase Admin SDK; direct client Firestore access is denied (`firestore.rules` is `allow read, write: if false;`). API access requires a verified owner Google ID token on `ALLOWLIST_EMAILS`, while optional `/api/automation/*` endpoints stay fail-closed `404` unless explicitly configured for the owner UID.
 
 ```mermaid
 flowchart LR

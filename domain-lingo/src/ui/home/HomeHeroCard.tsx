@@ -1,6 +1,22 @@
-import { ListChecks, LogOut, Play, Plus } from 'lucide-react';
+import { ExternalLink, ListChecks, LogOut, Play, Plus } from 'lucide-react';
 import type { DisplayMode, StudyMode } from '../../domain/types';
 import { ModeToggle } from '../ModeToggle';
+
+const DEFAULT_LOCAL_PLAYER_URL = 'https://dongclin.github.io/ai-slop/domain-lingo/';
+
+function resolveLocalPlayerUrl(): string | null {
+  const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+  const configured = String(env.VITE_LOCAL_PLAYER_URL ?? '').trim();
+  if (!configured) return DEFAULT_LOCAL_PLAYER_URL;
+  if (configured.toLowerCase() === 'none') return null;
+  try {
+    const parsed = new URL(configured);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
 
 export function HomeHeroCard({
   userEmail,
@@ -37,6 +53,8 @@ export function HomeHeroCard({
   onSignIn: () => void;
   onSignOut: () => void;
 }) {
+  const localPlayerUrl = resolveLocalPlayerUrl();
+
   if (isHydrating) {
     return (
       <section
@@ -65,36 +83,49 @@ export function HomeHeroCard({
       <section className="rounded-[28px] bg-zinc-900 p-6 text-white shadow-[0_18px_40px_-18px_rgba(24,24,27,0.55)] dark:border dark:border-zinc-800">
         <p className="text-xs font-semibold tracking-wider text-emerald-400 uppercase">
           {accessDenied
-            ? 'Zero-Trust 白名單保護'
+            ? '個人專屬空間'
             : userEmail
-              ? '個人獨立空間已就緒'
-              : '獨立帳號・專屬詞庫'}
+              ? '個人詞庫已就緒'
+              : '個人專屬空間'}
         </p>
         <h2 className="mt-1.5 text-xl font-extrabold tracking-tight">
           {accessDenied
-            ? '此帳號尚未加入授權白名單'
+            ? '此帳號無存取權限'
             : userEmail
               ? '你的字卡庫目前是空的'
               : '歡迎使用 Domain Lingo'}
         </h2>
         <p className="mt-2 text-xs leading-relaxed text-zinc-300">
           {accessDenied
-            ? '本系統採 Zero-Trust 白名單存取控制，僅授權帳號可存取後端與個人資料庫。請切換授權帳號登入。'
+            ? '此站點僅供站主使用；想免費試用請直接開啟免登入 Local Player。'
             : userEmail
               ? '複製 AI Prompt 交給 Gemini / ChatGPT 生成領域字卡，貼回 JSON 就能立即開始刷卡練習！'
-              : '使用授權的 Google 帳號登入，即可建立完全獨立的個人字卡庫與雲端複習進度，與他人資料完全隔離。'}
+              : '請使用站主 Google 帳號登入以同步雲端字卡庫與複習進度。'}
         </p>
 
-        <div className="mt-5">
+        <div className="mt-5 space-y-2.5">
           {accessDenied ? (
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-800 px-4 py-3.5 text-sm font-bold text-white transition hover:bg-zinc-700 active:scale-[0.98]"
-            >
-              <LogOut className="h-4 w-4" />
-              切換其他 Google 帳號
-            </button>
+            <>
+              {localPlayerUrl && (
+                <a
+                  href={localPlayerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
+                >
+                  <ExternalLink className="h-4 w-4" />
+                  免登入體驗 Local Player
+                </a>
+              )}
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-800 px-4 py-3 text-sm font-bold text-white transition hover:bg-zinc-700 active:scale-[0.98]"
+              >
+                <LogOut className="h-4 w-4" />
+                切換 Google 帳號
+              </button>
+            </>
           ) : userEmail ? (
             <button
               type="button"
@@ -105,13 +136,26 @@ export function HomeHeroCard({
               新增教材
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={onSignIn}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
-            >
-              使用 Google 帳號登入
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
+              >
+                使用 Google 帳號登入
+              </button>
+              {localPlayerUrl && (
+                <a
+                  href={localPlayerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-2xl bg-zinc-800/80 px-4 py-2.5 text-xs font-semibold text-zinc-300 transition hover:bg-zinc-800 hover:text-white"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                  免登入體驗 Local Player
+                </a>
+              )}
+            </>
           )}
         </div>
       </section>

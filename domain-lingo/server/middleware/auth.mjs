@@ -65,7 +65,7 @@ export function createAuthMiddleware({ verifyIdToken, config, auditLog = default
       });
       res.status(403).json({
         error: 'NOT_ALLOWLISTED',
-        message: '此帳號尚未加入授權白名單，無法存取個人詞庫與 AI 功能。',
+        message: '此為個人專屬空間，目前登入帳號無存取權限。',
       });
       return;
     }

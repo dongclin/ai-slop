@@ -5,12 +5,17 @@ on:
     branches: [main, feat/**]
     paths:
       - 'domain-lingo/**'
+      - '.agents/skills.json'
       - '.github/workflows/domain-lingo-ci.yml'
   pull_request:
     branches: [main]
     paths:
       - 'domain-lingo/**'
+      - '.agents/skills.json'
       - '.github/workflows/domain-lingo-ci.yml'
+
+permissions:
+  contents: read
 
 jobs:
   verify:
