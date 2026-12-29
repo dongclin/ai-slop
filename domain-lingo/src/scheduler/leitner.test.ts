@@ -81,32 +81,52 @@ describe('SessionLeitnerScheduler', () => {
     ]);
   });
 
-  it('advances Leitner box intervals on got_it and caps at box 5 (30d)', () => {
-    let rec = scheduler.recordReview('c1', 'u1', 'got_it', undefined, NOW);
-    expect(rec.box).toBe(1);
+  // Guards FSRS dynamic intervals (>30d up to 365d), legacy review hydration, and implicit hint difficulty (Hard vs Good vs Easy).
+  it('computes FSRS dynamic intervals beyond 30d (capped at 365d) and differentiates hint-assisted Hard vs unassisted Good/Easy', () => {
+    // 1. Spaced progression grows smoothly past the old 30d Leitner cap up to 365d
+    let t = NOW;
+    let rec = scheduler.recordReview('c1', 'u1', 'got_it', undefined, t, 'recall');
+    expect(rec.fsrsStability).toBeGreaterThan(0);
+    expect(rec.fsrsDifficulty).toBeGreaterThanOrEqual(1);
+    expect(rec.fsrsDifficulty).toBeLessThanOrEqual(10);
     expect(rec.streak).toBe(1);
-    expect(rec.nextReviewAt).toBe(NOW + 1 * DAY_MS);
+    expect(rec.nextReviewAt).toBeGreaterThan(t);
 
-    rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, NOW);
-    expect(rec.box).toBe(2);
-    expect(rec.nextReviewAt).toBe(NOW + 3 * DAY_MS);
+    for (let i = 0; i < 6; i++) {
+      t = rec.nextReviewAt;
+      const fmt = (rec.masteryWeight ?? 0) >= 75 ? 'free_recall' : 'recall';
+      rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, t, fmt);
+    }
+    const finalIntervalDays = Math.round((rec.nextReviewAt - t) / DAY_MS);
+    expect(finalIntervalDays).toBeGreaterThan(30);
+    expect(finalIntervalDays).toBeLessThanOrEqual(365);
 
-    rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, NOW);
-    expect(rec.box).toBe(3);
-    expect(rec.nextReviewAt).toBe(NOW + 7 * DAY_MS);
+    // 2. Implicit hint difficulty: assisted got_it (Hard) gets shorter interval, higher difficulty, and smaller mastery gain than unassisted (Good/Easy)
+    const baseReview: ReviewRecord = {
+      cardId: 'c2',
+      ownerId: 'u1',
+      box: 3,
+      streak: 3,
+      lapses: 0,
+      masteryWeight: 70,
+      recentOutcomes: ['got_it', 'got_it'],
+      nextReviewAt: NOW,
+      lastReviewedAt: NOW - 7 * DAY_MS,
+    };
+    const assisted = scheduler.recordReview('c2', 'u1', 'got_it', baseReview, NOW, 'recall', {
+      usedHint: true,
+    });
+    const unassisted = scheduler.recordReview('c2', 'u1', 'got_it', baseReview, NOW, 'recall', {
+      usedHint: false,
+    });
+    const freeEasy = scheduler.recordReview('c2', 'u1', 'got_it', baseReview, NOW, 'free_recall', {
+      usedHint: false,
+    });
 
-    rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, NOW);
-    expect(rec.box).toBe(4);
-    expect(rec.nextReviewAt).toBe(NOW + 14 * DAY_MS);
-
-    rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, NOW);
-    expect(rec.box).toBe(5);
-    expect(rec.nextReviewAt).toBe(NOW + 30 * DAY_MS);
-
-    rec = scheduler.recordReview('c1', 'u1', 'got_it', rec, NOW);
-    expect(rec.box).toBe(5);
-    expect(rec.streak).toBe(6);
-    expect(rec.nextReviewAt).toBe(NOW + 30 * DAY_MS);
+    expect(assisted.nextReviewAt).toBeLessThan(unassisted.nextReviewAt);
+    expect(assisted.fsrsDifficulty!).toBeGreaterThan(unassisted.fsrsDifficulty!);
+    expect(assisted.masteryWeight!).toBeLessThan(unassisted.masteryWeight!);
+    expect(freeEasy.nextReviewAt).toBeGreaterThan(unassisted.nextReviewAt);
   });
 
   it('applies smooth weight decay (not harsh zeroing) and tracks recentOutcomes on again', () => {
@@ -259,12 +279,12 @@ describe('SessionLeitnerScheduler', () => {
     const afterQuiz = scheduler.recordReview('c1', 'u1', 'got_it', mastered, NOW, 'quiz');
     expect(afterQuiz.masteryWeight).toBe(92);
     expect(afterQuiz.box).toBe(5);
-    expect(afterQuiz.nextReviewAt).toBe(NOW + 30 * DAY_MS);
+    expect(afterQuiz.nextReviewAt).toBeGreaterThanOrEqual(NOW + 30 * DAY_MS);
 
     const afterLearn = scheduler.recordReview('c1', 'u1', 'got_it', mastered, NOW, 'learn');
     expect(afterLearn.masteryWeight).toBe(92);
     expect(afterLearn.box).toBe(5);
-    expect(afterLearn.nextReviewAt).toBe(NOW + 30 * DAY_MS);
+    expect(afterLearn.nextReviewAt).toBeGreaterThanOrEqual(NOW + 30 * DAY_MS);
   });
 
   it('interleaves upcoming cards across weight tiers when dueOnly is false (I5)', () => {

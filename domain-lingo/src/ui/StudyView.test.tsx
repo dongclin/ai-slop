@@ -71,7 +71,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     expect(screen.queryByRole('button', { name: /講得出來/ })).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(onSwipe).toHaveBeenCalledWith('got_it', 'recall');
+    expect(onSwipe).toHaveBeenCalledWith('got_it', 'recall', { usedHint: true });
 
     fireEvent.click(screen.getByRole('button', { name: /復原/ }));
     expect(onUndo).toHaveBeenCalledTimes(1);
@@ -566,6 +566,23 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
       ],
     ]);
 
+    const clozeReviews = new Map([
+      [
+        card.id,
+        {
+          cardId: card.id,
+          ownerId: 'u1',
+          box: 2,
+          streak: 3,
+          lapses: 0,
+          masteryWeight: 68,
+          recentOutcomes: ['got_it' as const, 'got_it' as const],
+          nextReviewAt: Date.now() - 1000,
+          lastReviewedAt: Date.now() - 86_400_000,
+        },
+      ],
+    ]);
+
     const highReviews = new Map([
       [
         card.id,
@@ -573,7 +590,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
           cardId: card.id,
           ownerId: 'u1',
           box: 3,
-          streak: 3,
+          streak: 4,
           lapses: 0,
           masteryWeight: 75,
           recentOutcomes: ['got_it' as const, 'got_it' as const],
@@ -583,7 +600,9 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
       ],
     ]);
 
-    // 1. Unseen card in auto mode -> Learn stage + "新卡" pill
+    const onSwipe = vi.fn();
+
+    // 1. Unseen card in auto mode -> Learn stage + 0% EXP bar
     const { rerender } = render(
       <StudyView
         queue={[card]}
@@ -603,14 +622,13 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
         onToggleStudyMode={vi.fn()}
         onToggleSpeechRate={vi.fn()}
         onToggleBookmark={vi.fn()}
-        onSwipe={vi.fn()}
+        onSwipe={onSwipe}
         onUndo={vi.fn()}
         onSpeak={vi.fn()}
         onRestart={vi.fn()}
       />
     );
 
-    // Unseen card in auto mode -> Learn stage + 0% EXP bar + topic in bottom footer
     expect(screen.queryByText(/首次學習/)).not.toBeInTheDocument();
     expect(screen.queryByText('新卡')).not.toBeInTheDocument();
     expect(screen.getByText('EXP')).toBeInTheDocument();
@@ -620,7 +638,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     );
     expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
 
-    // 2. Mid-weight card (45% rising) in auto mode -> automatically renders 4-choice Quiz + 45% EXP bar + bottom topic
+    // 2. Mid-weight card (45% rising) in auto mode -> 4-choice Quiz + 45% EXP bar
     rerender(
       <StudyView
         queue={[card]}
@@ -640,7 +658,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
         onToggleStudyMode={vi.fn()}
         onToggleSpeechRate={vi.fn()}
         onToggleBookmark={vi.fn()}
-        onSwipe={vi.fn()}
+        onSwipe={onSwipe}
         onUndo={vi.fn()}
         onSpeak={vi.fn()}
         onRestart={vi.fn()}
@@ -655,12 +673,12 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     ).toHaveAttribute('aria-valuenow', '45');
     expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
 
-    // 3. High-weight card (75% rising) in auto mode -> Recall cloze swipe + 75% EXP bar + bottom topic
+    // 3. Mid-high card (68% rising) in auto mode -> Cloze Recall + 68% EXP bar
     rerender(
       <StudyView
         queue={[card]}
         allCards={SEED_CARDS}
-        reviews={highReviews}
+        reviews={clozeReviews}
         turnNonce={2}
         completedCount={0}
         totalCount={1}
@@ -675,7 +693,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
         onToggleStudyMode={vi.fn()}
         onToggleSpeechRate={vi.fn()}
         onToggleBookmark={vi.fn()}
-        onSwipe={vi.fn()}
+        onSwipe={onSwipe}
         onUndo={vi.fn()}
         onSpeak={vi.fn()}
         onRestart={vi.fn()}
@@ -683,11 +701,48 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     );
 
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
-    expect(screen.queryByText(/挖空輸出/)).not.toBeInTheDocument();
-    expect(screen.getByText('EXP')).toBeInTheDocument();
+    expect(
+      screen.getByRole('progressbar', { name: '熟練 68% ↑' })
+    ).toHaveAttribute('aria-valuenow', '68');
+
+    // 4. High-weight card (75% rising) in auto mode -> Stage 4 Zero-Cloze Free Recall + implicit hint signal
+    rerender(
+      <StudyView
+        queue={[card]}
+        allCards={SEED_CARDS}
+        reviews={highReviews}
+        turnNonce={3}
+        completedCount={0}
+        totalCount={1}
+        displayMode="compact"
+        studyMode="auto"
+        speechRate={1.0}
+        speechSupported={false}
+        canUndo={false}
+        bookmarkedIds={new Set()}
+        onBack={vi.fn()}
+        onToggleDisplayMode={vi.fn()}
+        onToggleStudyMode={vi.fn()}
+        onToggleSpeechRate={vi.fn()}
+        onToggleBookmark={vi.fn()}
+        onSwipe={onSwipe}
+        onUndo={vi.fn()}
+        onSpeak={vi.fn()}
+        onRestart={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(card.scenarioZh)).toBeInTheDocument();
+    expect(screen.queryByText(card.clozeEn)).not.toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: '熟練 75% ↑' })
     ).toHaveAttribute('aria-valuenow', '75');
     expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
+
+    // Clicking "顯示挖空句" reveals cloze and marks implicit hint used on swipe
+    fireEvent.click(screen.getByRole('button', { name: /顯示挖空句/ }));
+    expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(onSwipe).toHaveBeenCalledWith('got_it', 'free_recall', { usedHint: true });
   });
 });

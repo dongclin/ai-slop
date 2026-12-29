@@ -6,7 +6,11 @@ export type DisplayMode = 'compact' | 'detail';
 export type StudyMode = 'auto' | 'swipe' | 'quiz';
 export type SwipeOutcome = 'again' | 'got_it';
 export type MasteryTrend = 'new' | 'rising' | 'steady' | 'falling' | 'struggling';
-export type DispatchFormat = 'learn' | 'quiz' | 'recall';
+export type DispatchFormat = 'learn' | 'quiz' | 'recall' | 'free_recall';
+
+export interface ReviewMeta {
+  usedHint?: boolean;
+}
 
 export interface QuizOption {
   id: string;
@@ -47,6 +51,9 @@ export interface ReviewRecord {
   lapses: number;
   masteryWeight?: number;
   recentOutcomes?: SwipeOutcome[];
+  fsrsStability?: number;
+  fsrsDifficulty?: number;
+  fsrsState?: number;
   nextReviewAt: number;
   lastReviewedAt: number;
 }

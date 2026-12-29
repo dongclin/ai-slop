@@ -231,7 +231,16 @@ describe('Zero-Trust Red-Team Attack Suite', () => {
     await request(app)
       .put(`/api/reviews/${cardId}`)
       .set('Authorization', 'Bearer tok-owner')
-      .send({ box: 2, streak: 2, lapses: 0, nextReviewAt: Date.now() + 10_000, lastReviewedAt: Date.now() })
+      .send({
+        box: 2,
+        streak: 2,
+        lapses: 0,
+        fsrsStability: 13.8345,
+        fsrsDifficulty: 12.5,
+        fsrsState: 2,
+        nextReviewAt: Date.now() + 10_000,
+        lastReviewedAt: Date.now(),
+      })
       .expect(200);
 
     // Friend tries to delete Owner's source -> affects 0 cards!
@@ -256,6 +265,11 @@ describe('Zero-Trust Red-Team Attack Suite', () => {
     expect(afterArchive.body.cards[0].status).toBe('archived');
     expect(afterArchive.body.bookmarkedIds).toContain(cardId);
     expect(afterArchive.body.reviews).toHaveLength(1);
+    expect(afterArchive.body.reviews[0]).toMatchObject({
+      fsrsStability: 13.8345,
+      fsrsDifficulty: 10,
+      fsrsState: 2,
+    });
 
     // Owner deletes source -> card, review, and bookmark are all removed
     const ownerDel = await request(app)

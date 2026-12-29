@@ -46,6 +46,7 @@ export function SwipeCard({
   onFlipToggle,
   onToggleStage,
   onToggleBookmark,
+  onHintUsed,
   onSwipe,
   onSpeak,
   onToggleSpeechRate,
@@ -62,17 +63,30 @@ export function SwipeCard({
   onFlipToggle: () => void;
   onToggleStage?: () => void;
   onToggleBookmark?: (cardId: string) => void;
+  onHintUsed?: () => void;
   onSwipe: (outcome: SwipeOutcome) => void;
   onSpeak: (text: string) => void;
   onToggleSpeechRate: () => void;
   onDragFeedback?: (feedback: SwipeFeedback) => void;
 }) {
   const [hintLevel, setHintLevel] = useState<0 | 1 | 2>(0);
+  const [clozeRevealed, setClozeRevealed] = useState(false);
   const resetKey = `${card.id}::${stage}`;
 
   useEffect(() => {
     setHintLevel(0);
+    setClozeRevealed(false);
   }, [resetKey]);
+
+  const handleSetHintLevel = (level: 0 | 1 | 2) => {
+    setHintLevel(level);
+    if (level > 0) onHintUsed?.();
+  };
+
+  const handleRevealCloze = () => {
+    setClozeRevealed(true);
+    onHintUsed?.();
+  };
 
   const {
     drag,
@@ -211,8 +225,11 @@ export function SwipeCard({
       ) : (
         <SwipeCardRecallFront
           card={card}
+          freeRecall={stage === 'free_recall'}
+          clozeRevealed={clozeRevealed}
           hintLevel={hintLevel}
-          onSetHintLevel={setHintLevel}
+          onRevealCloze={handleRevealCloze}
+          onSetHintLevel={handleSetHintLevel}
         />
       )}
 

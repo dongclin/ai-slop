@@ -387,6 +387,17 @@ export function sanitizeReviewInput(raw, ownerId, cardId) {
       .filter((v) => v === 'again' || v === 'got_it')
       .slice(-5);
   }
+  if (typeof raw.fsrsStability === 'number' && Number.isFinite(raw.fsrsStability)) {
+    out.fsrsStability =
+      Math.round(Math.min(Math.max(raw.fsrsStability, 0), 36500) * 10000) / 10000;
+  }
+  if (typeof raw.fsrsDifficulty === 'number' && Number.isFinite(raw.fsrsDifficulty)) {
+    out.fsrsDifficulty =
+      Math.round(Math.min(Math.max(raw.fsrsDifficulty, 1), 10) * 10000) / 10000;
+  }
+  if (typeof raw.fsrsState === 'number' && Number.isFinite(raw.fsrsState)) {
+    out.fsrsState = Math.min(Math.max(Math.round(raw.fsrsState), 0), 3);
+  }
   return out;
 }
 

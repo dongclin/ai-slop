@@ -16,6 +16,7 @@ import type {
   Card,
   DispatchFormat,
   DisplayMode,
+  ReviewMeta,
   ReviewRecord,
   StudyMode,
   SwipeOutcome,
@@ -70,13 +71,14 @@ export function StudyView({
   onToggleStudyMode?: (mode: StudyMode) => void;
   onToggleSpeechRate: () => void;
   onToggleBookmark?: (cardId: string) => void;
-  onSwipe: (outcome: SwipeOutcome, format?: DispatchFormat) => void;
+  onSwipe: (outcome: SwipeOutcome, format?: DispatchFormat, meta?: ReviewMeta) => void;
   onUndo: () => void;
   onSpeak: (text: string) => void;
   onRestart: () => void;
 }) {
   const [flipped, setFlipped] = useState(false);
   const [manualStage, setManualStage] = useState<CardStage | null>(null);
+  const [usedHint, setUsedHint] = useState(false);
   const [dragFeedback, setDragFeedback] = useState<{
     direction: 'left' | 'right' | 'none';
     intensity: number;
@@ -105,11 +107,28 @@ export function StudyView({
   })();
 
   const isQuizSurface = activeFormat === 'quiz';
-  const activeStage: CardStage = activeFormat === 'learn' ? 'learn' : 'recall';
+  const activeStage: CardStage =
+    activeFormat === 'learn'
+      ? 'learn'
+      : activeFormat === 'free_recall'
+        ? 'free_recall'
+        : 'recall';
+
+  const emitSwipe = useCallback(
+    (outcome: SwipeOutcome, format: DispatchFormat) => {
+      if (usedHint) {
+        onSwipe(outcome, format, { usedHint: true });
+      } else {
+        onSwipe(outcome, format);
+      }
+    },
+    [onSwipe, usedHint]
+  );
 
   useEffect(() => {
     setFlipped(false);
     setManualStage(null);
+    setUsedHint(false);
     setDragFeedback({ direction: 'none', intensity: 0 });
   }, [currentCard?.id, queue.length, turnNonce, studyMode]);
 
@@ -135,10 +154,10 @@ export function StudyView({
           setFlipped((f) => !f);
         } else if (e.key === 'ArrowLeft') {
           e.preventDefault();
-          onSwipe('again', activeFormat);
+          emitSwipe('again', activeFormat);
         } else if (e.key === 'ArrowRight') {
           e.preventDefault();
-          onSwipe('got_it', activeFormat);
+          emitSwipe('got_it', activeFormat);
         }
       }
       if ((e.key === 'z' || e.key === 'Z') && canUndo) {
@@ -148,7 +167,7 @@ export function StudyView({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeFormat, canUndo, currentCard, isQuizSurface, onSwipe, onUndo]);
+  }, [activeFormat, canUndo, currentCard, emitSwipe, isQuizSurface, onUndo]);
 
   const progressPct =
     totalCount > 0
@@ -348,12 +367,18 @@ export function StudyView({
                 bookmarked={bookmarkedIds.has(currentCard.id)}
                 onFlipToggle={() => setFlipped((f) => !f)}
                 onToggleStage={() =>
-                  setManualStage((prev) =>
-                    (prev ?? activeStage) === 'learn' ? 'recall' : 'learn'
-                  )
+                  setManualStage((prev) => {
+                    const current = prev ?? activeStage;
+                    if (current !== 'learn') {
+                      setUsedHint(true);
+                      return 'learn';
+                    }
+                    return 'recall';
+                  })
                 }
                 onToggleBookmark={onToggleBookmark}
-                onSwipe={(outcome) => onSwipe(outcome, activeStage)}
+                onHintUsed={() => setUsedHint(true)}
+                onSwipe={(outcome) => emitSwipe(outcome, activeStage)}
                 onSpeak={onSpeak}
                 onToggleSpeechRate={onToggleSpeechRate}
                 onDragFeedback={handleDragFeedback}
