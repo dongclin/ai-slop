@@ -53,6 +53,19 @@ export function createApiRateLimiter() {
   });
 }
 
+export function createAutomationRateLimiter() {
+  return rateLimit({
+    windowMs: 15 * 60_000,
+    limit: 20,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: {
+      error: 'RATE_LIMITED',
+      message: 'Automation rate limit exceeded.',
+    },
+  });
+}
+
 export function apiErrorMiddleware(err, _req, res, next) {
   if (!err) {
     next();

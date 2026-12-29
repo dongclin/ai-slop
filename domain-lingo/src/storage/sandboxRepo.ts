@@ -254,6 +254,8 @@ export class SandboxProgressRepository implements ProgressRepository {
     displayMode: 'detail',
     speechRate: 1.0,
     onboardingSeen: false,
+    automationTopic: 'AI Engineering',
+    automationBrief: '',
   };
 
   async loadProgress(_ownerId: string): Promise<ProgressSnapshot> {
@@ -281,7 +283,10 @@ export class SandboxProgressRepository implements ProgressRepository {
     else this.bookmarks.delete(cardId);
   }
 
-  async savePreferences(_ownerId: string, prefs: UserPreferences): Promise<void> {
-    this.prefs = { ...prefs };
+  async savePreferences(
+    _ownerId: string,
+    prefs: Partial<Omit<UserPreferences, 'ownerId'>> & { ownerId?: string }
+  ): Promise<void> {
+    this.prefs = { ...this.prefs, ...prefs, ownerId: this.prefs.ownerId };
   }
 }

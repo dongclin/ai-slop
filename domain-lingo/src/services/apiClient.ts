@@ -1,4 +1,5 @@
 import type {
+  AutomationQueueItem,
   Card,
   ReviewRecord,
   UserPreferences,
@@ -30,6 +31,8 @@ export interface BootstrapResponse {
   reviews: ReviewRecord[];
   bookmarkedIds: string[];
   preferences: UserPreferences | null;
+  automationEnabled?: boolean;
+  automationQueue?: AutomationQueueItem[];
 }
 
 async function apiFetch<T>(
@@ -132,6 +135,43 @@ export const zeroTrustApi = {
     return apiFetch('/api/sources/rename', {
       method: 'POST',
       body: JSON.stringify({ oldTitle, newTitle }),
+    });
+  },
+
+  acceptSource(
+    sourceTitle: string
+  ): Promise<{ sourceTitle: string; acceptedCards: number }> {
+    return apiFetch('/api/sources/accept', {
+      method: 'POST',
+      body: JSON.stringify({ sourceTitle }),
+    });
+  },
+
+  dismissSource(
+    sourceTitle: string
+  ): Promise<{ sourceTitle: string; dismissedCards: number; deletedIds: string[] }> {
+    return apiFetch('/api/sources/dismiss', {
+      method: 'POST',
+      body: JSON.stringify({ sourceTitle }),
+    });
+  },
+
+  enqueueUrl(
+    url: string,
+    topic: string,
+    note?: string
+  ): Promise<{ item: AutomationQueueItem; queue: AutomationQueueItem[] }> {
+    return apiFetch('/api/queue', {
+      method: 'POST',
+      body: JSON.stringify({ url, topic, ...(note ? { note } : {}) }),
+    });
+  },
+
+  cancelQueueItem(
+    id: string
+  ): Promise<{ ok: boolean; queue: AutomationQueueItem[] }> {
+    return apiFetch(`/api/queue/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   },
 };

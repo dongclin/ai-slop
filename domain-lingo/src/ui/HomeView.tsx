@@ -11,14 +11,18 @@ import {
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import type {
-  CardLanguage,
+  ArchivedSourceItem,
+  AutomationQueueItem,
   DisplayMode,
+  InboxSourceGroup,
+  SourceMetadata,
   StudyMode,
   TopicSummary,
 } from '../domain/types';
 import type { ThemeMode } from '../services/theme';
 import { GoogleAuthorizeButton } from './GoogleAuthorizeButton';
 import { HomeHeroCard } from './home/HomeHeroCard';
+import { HomeInboxBanner } from './home/HomeInboxBanner';
 import { SourceListSection } from './home/SourceListSection';
 
 const ImportDrawer = lazy(() =>
@@ -26,6 +30,11 @@ const ImportDrawer = lazy(() =>
 );
 const OnboardingTour = lazy(() =>
   import('./OnboardingTour').then((m) => ({ default: m.OnboardingTour }))
+);
+const AutomationSettingsDrawer = lazy(() =>
+  import('./AutomationSettingsDrawer').then((m) => ({
+    default: m.AutomationSettingsDrawer,
+  }))
 );
 
 export function HomeView({
@@ -40,6 +49,10 @@ export function HomeView({
   sourceTitles,
   sourceMetadata,
   archivedSources = [],
+  inboxSources = [],
+  automationQueue = [],
+  automationTopic = 'AI Engineering',
+  automationBrief = '',
   activeTopic,
   activeSource,
   dueCount,
@@ -63,6 +76,12 @@ export function HomeView({
   onArchiveSource,
   onDeleteSource,
   onRenameSource,
+  onAcceptInboxSource,
+  onDismissInboxSource,
+  onSaveAutomationPreferences,
+  onEnqueueYoutubeUrl,
+  onCancelQueueItem,
+  onRefreshInbox,
   onboardingSeen = true,
   onboardingReady = true,
   onDismissOnboarding,
@@ -78,8 +97,12 @@ export function HomeView({
   displayMode: DisplayMode;
   topicSummaries: TopicSummary[];
   sourceTitles: string[];
-  sourceMetadata?: Map<string, { count: number; language: CardLanguage }>;
-  archivedSources?: Array<{ title: string; count: number; language: CardLanguage }>;
+  sourceMetadata?: Map<string, SourceMetadata>;
+  archivedSources?: ArchivedSourceItem[];
+  inboxSources?: InboxSourceGroup[];
+  automationQueue?: AutomationQueueItem[];
+  automationTopic?: string;
+  automationBrief?: string;
   activeTopic: string;
   activeSource: string;
   dueCount: number;
@@ -103,6 +126,12 @@ export function HomeView({
   onArchiveSource?: (sourceTitle: string, archived: boolean) => void;
   onDeleteSource?: (sourceTitle: string) => void;
   onRenameSource?: (oldTitle: string, newTitle: string) => Promise<boolean>;
+  onAcceptInboxSource?: (sourceTitle: string) => Promise<void> | void;
+  onDismissInboxSource?: (sourceTitle: string) => Promise<void> | void;
+  onSaveAutomationPreferences?: (topic: string, brief: string) => Promise<boolean>;
+  onEnqueueYoutubeUrl?: (url: string, topic: string) => Promise<boolean>;
+  onCancelQueueItem?: (id: string) => Promise<void> | void;
+  onRefreshInbox?: () => Promise<void> | void;
   onboardingSeen?: boolean;
   onboardingReady?: boolean;
   onDismissOnboarding?: () => void;
@@ -111,6 +140,7 @@ export function HomeView({
 }) {
   const [importOpen, setImportOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
+  const [automationOpen, setAutomationOpen] = useState(false);
 
   const isAuthorizedSession = Boolean(userEmail || localPlayerMode) && !accessDenied;
   const showOnboardingInvite =
@@ -118,7 +148,13 @@ export function HomeView({
 
   useEffect(() => {
     setTourOpen(false);
+    setAutomationOpen(false);
   }, [userEmail, accessDenied, localPlayerMode]);
+
+  const handleOpenAutomation = useCallback(() => {
+    onClearMessages?.();
+    setAutomationOpen(true);
+  }, [onClearMessages]);
 
   const handleCloseTour = useCallback(() => {
     setTourOpen(false);
@@ -294,6 +330,26 @@ export function HomeView({
         </div>
       )}
 
+      {/* Daily Automation Inbox & Background Queue Banner (hidden when both empty) */}
+      {isAuthorizedSession &&
+        (inboxSources.length > 0 || automationQueue.length > 0) &&
+        onAcceptInboxSource &&
+        onDismissInboxSource && (
+          <HomeInboxBanner
+            inboxSources={inboxSources}
+            queueItems={automationQueue}
+            onAccept={onAcceptInboxSource}
+            onDismiss={onDismissInboxSource}
+            onCancelQueue={onCancelQueueItem}
+            onRefreshQueue={onRefreshInbox}
+            onOpenSettings={
+              onSaveAutomationPreferences
+                ? handleOpenAutomation
+                : undefined
+            }
+          />
+        )}
+
       {/* Hero Study Card / Empty State */}
       <HomeHeroCard
         userEmail={localPlayerMode ? 'local-player' : userEmail}
@@ -317,16 +373,28 @@ export function HomeView({
         onSignOut={onSignOut}
       />
 
-      {/* Primary Add Material Action (single source of truth across Cloud Run & Local Player) */}
+      {/* Primary Add Material + Daily Recommendation Row */}
       {isAuthorizedSession && totalActiveCount > 0 && (
-        <button
-          type="button"
-          onClick={() => setImportOpen(true)}
-          className="mt-3 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border border-stone-200/90 bg-white px-4 text-sm font-bold text-zinc-900 shadow-2xs transition hover:bg-stone-50 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-        >
-          <Plus className="h-4 w-4" />
-          <span>新增教材</span>
-        </button>
+        <div className="mt-3 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportOpen(true)}
+            className="inline-flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-2xl border border-stone-200/90 bg-white px-4 text-sm font-bold text-zinc-900 shadow-2xs transition hover:bg-stone-50 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          >
+            <Plus className="h-4 w-4 shrink-0" />
+            <span className="truncate">新增教材</span>
+          </button>
+          {onSaveAutomationPreferences && (
+            <button
+              type="button"
+              onClick={handleOpenAutomation}
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-stone-200/90 bg-white px-3.5 text-xs font-bold text-zinc-700 shadow-2xs transition hover:bg-stone-50 active:scale-[0.98] dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>每日推薦</span>
+            </button>
+          )}
+        </div>
       )}
 
       {/* Domain Topic Filter */}
@@ -430,7 +498,7 @@ export function HomeView({
         <p>
           影片片段透過 YouTube 隱私強化播放器內嵌，僅供個人語言學習筆記使用，請尊重原創作者著作權。
         </p>
-        <p className="mt-1 flex items-center justify-center gap-2">
+        <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <a
             href="https://www.youtube.com/t/terms"
             target="_blank"
@@ -458,11 +526,23 @@ export function HomeView({
               >
                 使用導覽
               </button>
+              {onSaveAutomationPreferences && (
+                <>
+                  <span>·</span>
+                  <button
+                    type="button"
+                    onClick={handleOpenAutomation}
+                    className="underline hover:text-stone-600 dark:hover:text-zinc-300"
+                  >
+                    每日推薦
+                  </button>
+                </>
+              )}
             </>
           )}
         </p>
         <p className="mt-2 text-[10px] font-medium text-stone-400/90 dark:text-zinc-500">
-          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.9.1'}
+          Domain Lingo v{typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : '2.10.0'}
           {localPlayerMode ? ' · Local' : userEmail ? ` · ${userEmail.split('@')[0]}` : ''}
         </p>
       </footer>
@@ -485,6 +565,21 @@ export function HomeView({
             hasCards={totalActiveCount > 0}
             onClose={handleCloseTour}
             onOpenImport={() => setImportOpen(true)}
+          />
+        </Suspense>
+      )}
+
+      {automationOpen && onSaveAutomationPreferences && (
+        <Suspense fallback={null}>
+          <AutomationSettingsDrawer
+            open={automationOpen}
+            topic={automationTopic}
+            brief={automationBrief}
+            existingTopics={topicSummaries.map((t) => t.topic)}
+            errorMessage={errorMessage}
+            onClose={() => setAutomationOpen(false)}
+            onSave={onSaveAutomationPreferences}
+            onEnqueueUrl={onEnqueueYoutubeUrl}
           />
         </Suspense>
       )}

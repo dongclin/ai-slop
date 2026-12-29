@@ -1,7 +1,7 @@
 export type CardType = 'term' | 'metaphor' | 'frame';
 export type CardLanguage = 'en' | 'ja';
-export type CardStatus = 'active' | 'archived';
-export type CardOrigin = 'seed' | 'sheets' | 'json_import';
+export type CardStatus = 'active' | 'archived' | 'inbox';
+export type CardOrigin = 'seed' | 'sheets' | 'json_import' | 'automation';
 export type DisplayMode = 'compact' | 'detail';
 export type StudyMode = 'auto' | 'swipe' | 'quiz';
 export type SwipeOutcome = 'again' | 'got_it';
@@ -56,6 +56,41 @@ export interface UserPreferences {
   displayMode: DisplayMode;
   speechRate: number;
   onboardingSeen?: boolean;
+  automationTopic?: string;
+  automationBrief?: string;
+}
+
+export interface InboxSourceGroup {
+  title: string;
+  topic: string;
+  sourceUrl: string;
+  cards: Card[];
+}
+
+export type AutomationQueueStatus = 'queued' | 'processing' | 'failed';
+
+export interface AutomationQueueItem {
+  id: string;
+  url: string;
+  title?: string;
+  topic: string;
+  note?: string;
+  status: AutomationQueueStatus;
+  errorMessage?: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SourceMetadata {
+  count: number;
+  language: CardLanguage;
+  origin: CardOrigin;
+  createdAt: string;
+  topic: string;
+}
+
+export interface ArchivedSourceItem extends SourceMetadata {
+  title: string;
 }
 
 export interface TopicSummary {

@@ -10,6 +10,8 @@ export interface AppPreferencesState {
   displayMode: DisplayMode;
   speechRate: number;
   onboardingSeen: boolean;
+  automationTopic: string;
+  automationBrief: string;
 }
 
 export function usePreferencesAndImport({
@@ -53,11 +55,15 @@ export function usePreferencesAndImport({
         speechRate: overrides.speechRate ?? prefsRef.current.speechRate,
         onboardingSeen:
           overrides.onboardingSeen ?? prefsRef.current.onboardingSeen,
+        automationTopic:
+          overrides.automationTopic ?? prefsRef.current.automationTopic,
+        automationBrief:
+          overrides.automationBrief ?? prefsRef.current.automationBrief,
       };
       prefsRef.current = next;
       await progressRepo.savePreferences(targetUser.uid, {
         ownerId: targetUser.uid,
-        ...next,
+        ...overrides,
       });
     },
     [progressRepo]
@@ -99,6 +105,34 @@ export function usePreferencesAndImport({
       // Optimistically dismissed for current session; never block UI on transient failure.
     }
   }, [persistPrefs, setPreferences]);
+
+  const handleSaveAutomationPreferences = useCallback(
+    async (topic: string, brief: string): Promise<boolean> => {
+      const cleanTopic = topic.trim().slice(0, 60) || 'AI Engineering';
+      const cleanBrief = brief.trim().slice(0, 240);
+      setErrorMessage(null);
+      setStatusMessage(null);
+      setPreferences((prev) => ({
+        ...prev,
+        automationTopic: cleanTopic,
+        automationBrief: cleanBrief,
+      }));
+      const targetUser = auth.currentUser;
+      if (!targetUser) return true;
+      try {
+        await persistPrefs(targetUser, {
+          automationTopic: cleanTopic,
+          automationBrief: cleanBrief,
+        });
+        setStatusMessage(`已更新每日推薦設定：${cleanTopic}`);
+        return true;
+      } catch (err) {
+        setErrorMessage(formatUserError(err, '儲存每日推薦設定失敗。'));
+        return false;
+      }
+    },
+    [persistPrefs, setErrorMessage, setPreferences, setStatusMessage]
+  );
 
   const handleToggleBookmark = useCallback(
     async (cardId: string) => {
@@ -164,6 +198,7 @@ export function usePreferencesAndImport({
     handleToggleDisplayMode,
     handleToggleSpeechRate,
     handleDismissOnboarding,
+    handleSaveAutomationPreferences,
     handleToggleBookmark,
     handleImportPack,
   };

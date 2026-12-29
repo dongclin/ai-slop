@@ -57,7 +57,12 @@ class IsolatedMultiTenantStore {
         store.bookmarks.set(ownerId, s);
       },
       async savePreferences(ownerId, prefs) {
-        store.prefs.set(ownerId, prefs);
+        const prev = store.prefs.get(ownerId) ?? {
+          ownerId,
+          displayMode: 'detail',
+          speechRate: 1.0,
+        };
+        store.prefs.set(ownerId, { ...prev, ...prefs, ownerId });
       },
     };
     return { cardRepo, progressRepo };

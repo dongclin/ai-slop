@@ -1,7 +1,7 @@
 import { ExternalLink, Play, RotateCcw, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { extractYoutubeVideoId } from '../domain/validation';
 
-const YT_ID_RE = /^[a-zA-Z0-9_-]{11}$/;
 const YT_EMBED_ORIGIN = 'https://www.youtube-nocookie.com';
 export const CONTEXT_PADDING_BEFORE_SEC = 3;
 export const CONTEXT_PADDING_AFTER_SEC = 3;
@@ -39,33 +39,14 @@ export function parseYouTubeEmbedInfo(
   timestamp?: string,
   endTimestamp?: string
 ): YouTubeEmbedInfo | null {
-  if (!sourceUrl) return null;
+  const videoId = extractYoutubeVideoId(sourceUrl);
+  if (!videoId) return null;
   let parsed: URL;
   try {
     parsed = new URL(sourceUrl);
   } catch {
     return null;
   }
-  const host = parsed.hostname.toLowerCase();
-  let videoId = '';
-  if (host === 'youtu.be') {
-    videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] ?? '';
-  } else if (
-    host === 'youtube.com' ||
-    host === 'www.youtube.com' ||
-    host === 'm.youtube.com'
-  ) {
-    if (parsed.pathname === '/watch') {
-      videoId = parsed.searchParams.get('v') ?? '';
-    } else if (
-      parsed.pathname.startsWith('/embed/') ||
-      parsed.pathname.startsWith('/shorts/') ||
-      parsed.pathname.startsWith('/live/')
-    ) {
-      videoId = parsed.pathname.split('/')[2] ?? '';
-    }
-  }
-  if (!YT_ID_RE.test(videoId)) return null;
 
   let startSeconds = 0;
   const tParam = parsed.searchParams.get('t') ?? parsed.searchParams.get('start');

@@ -16,5 +16,8 @@ export interface ProgressRepository {
   saveReview(ownerId: string, review: ReviewRecord): Promise<void>;
   deleteReview(ownerId: string, cardId: string): Promise<void>;
   setBookmark(ownerId: string, cardId: string, starred: boolean): Promise<void>;
-  savePreferences(ownerId: string, prefs: UserPreferences): Promise<void>;
+  savePreferences(
+    ownerId: string,
+    prefs: Partial<Omit<UserPreferences, 'ownerId'>> & { ownerId?: string }
+  ): Promise<void>;
 }

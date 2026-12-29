@@ -1,9 +1,6 @@
-import crypto from 'node:crypto';
+import { hashUidForAudit } from '../services/validators.mjs';
 
-export function hashUidForAudit(uid) {
-  if (!uid) return 'anon';
-  return crypto.createHash('sha256').update(String(uid)).digest('hex').slice(0, 12);
-}
+export { hashUidForAudit };
 
 export function defaultAuditLog(event, fields = {}) {
   console.log(

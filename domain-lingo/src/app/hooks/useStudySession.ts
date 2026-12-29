@@ -147,7 +147,9 @@ export function useStudySession({
       setErrorMessage(null);
       setUndoToast(null);
       setStudyMode(mode);
-      const starredCards = cards.filter((c) => bookmarkedIds.has(c.id));
+      const starredCards = cards.filter(
+        (c) => bookmarkedIds.has(c.id) && c.status !== 'inbox'
+      );
       if (starredCards.length === 0) return;
       const limit = sessionLimit > 0 ? sessionLimit : undefined;
       const orderedStarred = scheduler.buildSessionQueue(
