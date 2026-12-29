@@ -8,7 +8,7 @@ Several mature tools already turn videos into flashcards—**Language Reactor**,
 
 | Pain Point in Existing Tools | How Domain Lingo Approaches It |
 |---|---|
-| **Passive recognition ≠ active speaking**: Most subtitle miners optimize for *understanding* words while watching, not recalling natural domain phrasing in real meetings. | **Output-first cards**: Front shows the speaking scenario (intent) + uniform cloze, contrasting plain English vs. the idiomatic target phrase (`Learn → 4-Choice Quiz → Cloze Recall`). |
+| **Passive recognition ≠ active speaking**: Most subtitle miners optimize for *understanding* words while watching, not recalling natural domain phrasing in real meetings. | **Output-first cards**: Front prompts the speaking intent and adapts across 4 stages (`Learn → Quiz → Cloze → Free Recall`), contrasting plain English vs. the idiomatic target phrase. |
 | **Subscription fatigue & Anki admin**: Paid extensions/apps ($3.5–$15/mo), paid iOS Anki ($25), or exporting CSVs that turn study into file management. | **Bring-Your-Own-AI, $0 server AI cost**: Copy a structured prompt into your own Gemini/ChatGPT/AI Studio (or run the `/domain-lingo-deck` agent skill), paste the JSON, and drill immediately in a mobile PWA. |
 | **Desktop-extension lock-in & brittle scraping**: Many tools require Chrome extensions or rely on fragile YouTube transcript scrapers. | **Mobile-first & ToS-friendly**: Zero browser extensions and zero YouTube scraping; every card stays linked to an inline `±3s` `youtube-nocookie.com` shadowing clip. |
 | **Curated libraries don't match niche work domains**: Apps like VoiceTube restrict shadowing to their catalog rather than the specific engineering talks or podcasts you watch. | **Any topic, uniform decks**: Turn any talk, interview, or personal notes into a topic-tagged deck in seconds. |
@@ -43,11 +43,11 @@ bun run prepush
 
 ## What It Does
 
-- **Adaptive output drills**: Leitner SRS with mastery weights routes cards through `Learn → 4-Choice Quiz → Cloze Recall`, with swipe undo, Web Speech TTS, and uniform blanks.
-- **Inline `±3s` clip shadowing**: Embedded `youtube-nocookie.com` player (enforced `>= 200×200px` viewport) plays `start - 3s` to `end + 3s` and auto-pauses via origin-pinned `postMessage`.
-- **Bring-your-own-AI import (zero server AI cost, no scraping)**: Pick a topic tag and card count (`AI 決定` / `10` / `15` / `20` / `30`), copy the formatted prompt into Gemini / ChatGPT, and paste the JSON output directly into the app.
-- **Optional personal automation inbox & background YouTube queue (Self-Host)**: Connect your own scheduled agent (e.g., Antigravity `/automation`) via fail-closed Bearer endpoints (`/api/automation/config`, `/api/automation/queue/:id`, `/api/automation/inbox`) to process queued YouTube links (`Pending → Processing… → Inbox`) and review recommendations (`收進詞庫` / `略過`) before they enter your active deck.
-- **Material management & Light / Dark mode**: Rename, archive (keeps cards, reviews, and bookmarks), restore, or delete sources (with origin & date metadata), plus one-click Light / Dark mode (follows OS `prefers-color-scheme`, saved in `localStorage`).
+- **Adaptive FSRS output drills**: FSRS spaced repetition routes each card across 4 stages (`Learn → Quiz → Cloze → Free Recall`), factoring in implicit hint usage while keeping a clean two-way swipe UX with undo and TTS.
+- **Inline `±3s` clip shadowing**: Embedded `youtube-nocookie.com` player (enforced `>= 200×200px` viewport) plays the source clip window and auto-pauses via origin-pinned `postMessage`.
+- **Bring-your-own-AI import ($0 server AI cost, no scraping)**: Pick a topic tag and card count (AI-decided or fixed), launch Gemini / ChatGPT / AI Studio with the formatted prompt, and paste the JSON directly into your deck.
+- **Optional personal automation inbox & queue (Self-Host)**: Connect your own scheduled agent via fail-closed owner endpoints to process queued YouTube links and daily recommendations into a reviewable inbox before adding them to your deck.
+- **Material management & Light / Dark mode**: Rename, archive, restore, or delete sources—with at-a-glance mastery progress, origin/date metadata, and OS-aware Light / Dark mode.
 - **No-webapp standalone deck skill**: Use [`skills/domain-lingo-deck/SKILL.md`](./skills/domain-lingo-deck/SKILL.md) (or `node scripts/build-sandbox.mjs --cards <cards.json> <output.html>`) to compile custom cards into a single offline HTML file without deploying a backend.
 
 ## Architecture
@@ -66,7 +66,7 @@ flowchart LR
     end
 
     subgraph Client["2. PWA Client (React 19 + Vite)"]
-      UI["Home · Inbox · Study · Vocab"] --> Hooks["useStudyApp + Leitner SRS"]
+      UI["Home · Inbox · Study · Vocab"] --> Hooks["useStudyApp + FSRS"]
       UI -. "youtube-nocookie (±3s)" .-> YT["YouTube Embed"]
       Hooks -->|"Zero-GCP Mode"| Mem[("In-Memory Tab State + JSON Backup")]
     end

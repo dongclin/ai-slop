@@ -6,7 +6,7 @@ Read this file completely before modifying code or deploying **Domain Lingo**.
 
 ## 1. Stack Overview
 
-- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite PWA (`src/`)
+- **Frontend**: React 19, TypeScript, Tailwind CSS v4, Vite PWA, FSRS (`ts-fsrs`) (`src/`)
 - **Backend**: Node.js 22, Express BFF (`server.js` + `server/`)
 - **Cloud**: Google Cloud Run (`nodejs22`), Firestore Enterprise (deny-all rules), Firebase Auth (Google Sign-In)
 
