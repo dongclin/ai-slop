@@ -3,6 +3,7 @@ import {
   buildOwnerDocId,
   canonicalizeSourceUrl,
   isSafeCardId,
+  normalizeAutomationCardCount,
   sanitizeAutomationQueue,
   sanitizeCardInput,
   sanitizeQueueStatusUpdate,
@@ -13,7 +14,7 @@ const DEFAULT_AUTOMATION_TOPIC = 'AI Engineering';
 export function createAutomationRoutes({ db, config }) {
   const router = express.Router();
 
-  // GET /api/automation/config -> Zero-PII topic, brief, dedup URLs & pending YouTube queue for automation runs
+  // GET /api/automation/config -> Zero-PII topic, brief, cardCount, dedup URLs & pending YouTube queue for automation runs
   router.get('/config', async (req, res) => {
     const targetUid = req.automation.targetUid;
     try {
@@ -31,6 +32,7 @@ export function createAutomationRoutes({ db, config }) {
         typeof prefData?.automationBrief === 'string'
           ? prefData.automationBrief.trim()
           : '';
+      const cardCount = normalizeAutomationCardCount(prefData?.automationCardCount);
 
       const knownSet = new Set();
       for (const docSnap of cardsSnap.docs) {
@@ -53,6 +55,7 @@ export function createAutomationRoutes({ db, config }) {
       res.status(200).json({
         topic,
         brief,
+        cardCount,
         knownSourceUrls: Array.from(knownSet),
         dismissedSourceUrls: Array.from(dismissedSet),
         pendingQueue,

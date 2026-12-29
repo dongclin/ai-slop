@@ -151,6 +151,7 @@ export function App() {
         automationQueue={showAutomation ? app.automationQueue : []}
         automationTopic={app.automationTopic}
         automationBrief={app.automationBrief}
+        automationCardCount={app.automationCardCount}
         activeTopic={app.activeTopic}
         activeSource={app.activeSource}
         dueCount={app.dueCountForSelection}
@@ -182,7 +183,8 @@ export function App() {
         }
         onSaveAutomationPreferences={
           showAutomation
-            ? (topic, brief) => app.handleSaveAutomationPreferences(topic, brief)
+            ? (topic, brief, cardCount) =>
+                app.handleSaveAutomationPreferences(topic, brief, cardCount)
             : undefined
         }
         onEnqueueYoutubeUrl={

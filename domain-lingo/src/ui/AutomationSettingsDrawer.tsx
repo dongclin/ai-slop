@@ -1,11 +1,24 @@
 import { Link2, SlidersHorizontal, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import type { AutomationCardCount } from '../domain/types';
 import { PRESET_TOPICS } from './promptTemplate';
+
+const AUTOMATION_CARD_COUNT_OPTIONS: readonly {
+  value: AutomationCardCount;
+  label: string;
+}[] = [
+  { value: 'auto', label: 'AI 決定' },
+  { value: 10, label: '10 張' },
+  { value: 15, label: '15 張' },
+  { value: 20, label: '20 張' },
+  { value: 30, label: '30 張' },
+];
 
 export function AutomationSettingsDrawer({
   open,
   topic,
   brief,
+  cardCount = 'auto',
   existingTopics = [],
   errorMessage = null,
   onClose,
@@ -15,14 +28,20 @@ export function AutomationSettingsDrawer({
   open: boolean;
   topic: string;
   brief: string;
+  cardCount?: AutomationCardCount;
   existingTopics?: string[];
   errorMessage?: string | null;
   onClose: () => void;
-  onSave: (topic: string, brief: string) => Promise<boolean>;
+  onSave: (
+    topic: string,
+    brief: string,
+    cardCount: AutomationCardCount
+  ) => Promise<boolean>;
   onEnqueueUrl?: (url: string, topic: string) => Promise<boolean>;
 }) {
   const [draftTopic, setDraftTopic] = useState(topic);
   const [draftBrief, setDraftBrief] = useState(brief);
+  const [draftCardCount, setDraftCardCount] = useState<AutomationCardCount>(cardCount);
   const [draftUrl, setDraftUrl] = useState('');
   const [inlineError, setInlineError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,11 +59,12 @@ export function AutomationSettingsDrawer({
     if (open && !wasOpenRef.current) {
       setDraftTopic(topic);
       setDraftBrief(brief);
+      setDraftCardCount(cardCount);
       setDraftUrl('');
       setInlineError(null);
     }
     wasOpenRef.current = open;
-  }, [open, topic, brief]);
+  }, [open, topic, brief, cardCount]);
 
   useEffect(() => {
     if (!open) return;
@@ -97,7 +117,7 @@ export function AutomationSettingsDrawer({
     setInlineError(null);
     setSaving(true);
     try {
-      const ok = await onSave(draftTopic, draftBrief);
+      const ok = await onSave(draftTopic, draftBrief, draftCardCount);
       if (ok) {
         onClose();
       } else {
@@ -247,6 +267,38 @@ export function AutomationSettingsDrawer({
               placeholder="例：AI Engineering"
               className="w-full rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 text-sm text-zinc-900 outline-none focus:border-zinc-900 focus:bg-white dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:focus:border-zinc-400 dark:focus:bg-zinc-900"
             />
+          </div>
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                每次產出卡片張數
+              </span>
+              <span className="text-[10px] text-stone-400 dark:text-zinc-500">
+                佇列與每日推薦共用
+              </span>
+            </div>
+            <div
+              role="group"
+              aria-label="選擇自動化產卡張數"
+              className="flex flex-wrap gap-1.5"
+            >
+              {AUTOMATION_CARD_COUNT_OPTIONS.map((opt) => (
+                <button
+                  key={String(opt.value)}
+                  type="button"
+                  aria-pressed={draftCardCount === opt.value}
+                  onClick={() => setDraftCardCount(opt.value)}
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                    draftCardCount === opt.value
+                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950'
+                      : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <div>

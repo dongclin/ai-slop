@@ -51,6 +51,7 @@ export function useAuthBootstrap({
     onboardingSeen?: boolean;
     automationTopic?: string;
     automationBrief?: string;
+    automationCardCount?: 'auto' | number;
   }) => void;
   onApplyQueue?: (queue: AutomationQueueItem[]) => void;
   onApplyAutomationEnabled?: (enabled: boolean) => void;
@@ -86,6 +87,7 @@ export function useAuthBootstrap({
           onboardingSeen: data.preferences.onboardingSeen === true,
           automationTopic: data.preferences.automationTopic,
           automationBrief: data.preferences.automationBrief,
+          automationCardCount: data.preferences.automationCardCount,
         });
       }
       onApplyAutomationEnabled?.(data.automationEnabled === true);
@@ -159,6 +161,7 @@ export function useAuthBootstrap({
             onboardingSeen: progress.preferences.onboardingSeen === true,
             automationTopic: progress.preferences.automationTopic,
             automationBrief: progress.preferences.automationBrief,
+            automationCardCount: progress.preferences.automationCardCount,
           });
         }
       }

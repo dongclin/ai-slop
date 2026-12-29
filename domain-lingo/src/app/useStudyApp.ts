@@ -25,6 +25,7 @@ const DEFAULT_PREFERENCES: AppPreferencesState = {
   onboardingSeen: false,
   automationTopic: 'AI Engineering',
   automationBrief: '',
+  automationCardCount: 'auto',
 };
 
 export function useStudyApp() {
@@ -72,6 +73,7 @@ export function useStudyApp() {
       onboardingSeen?: boolean;
       automationTopic?: string;
       automationBrief?: string;
+      automationCardCount?: 'auto' | number;
     }) => {
       setPreferences({
         displayMode: prefs.displayMode,
@@ -80,6 +82,8 @@ export function useStudyApp() {
         automationTopic:
           prefs.automationTopic?.trim() || DEFAULT_PREFERENCES.automationTopic,
         automationBrief: prefs.automationBrief ?? '',
+        automationCardCount:
+          prefs.automationCardCount ?? DEFAULT_PREFERENCES.automationCardCount,
       });
     },
     []
@@ -198,6 +202,7 @@ export function useStudyApp() {
     onboardingSeen: preferences.onboardingSeen,
     automationTopic: preferences.automationTopic,
     automationBrief: preferences.automationBrief,
+    automationCardCount: preferences.automationCardCount,
     activeTopic,
     setActiveTopic,
     activeSource,

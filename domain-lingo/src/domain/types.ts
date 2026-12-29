@@ -51,6 +51,8 @@ export interface ReviewRecord {
   lastReviewedAt: number;
 }
 
+export type AutomationCardCount = 'auto' | number;
+
 export interface UserPreferences {
   ownerId: string;
   displayMode: DisplayMode;
@@ -58,6 +60,7 @@ export interface UserPreferences {
   onboardingSeen?: boolean;
   automationTopic?: string;
   automationBrief?: string;
+  automationCardCount?: AutomationCardCount;
 }
 
 export interface InboxSourceGroup {

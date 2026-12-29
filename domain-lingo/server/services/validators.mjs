@@ -390,6 +390,20 @@ export function sanitizeReviewInput(raw, ownerId, cardId) {
   return out;
 }
 
+export const MIN_AUTOMATION_CARD_COUNT = 5;
+export const MAX_AUTOMATION_CARD_COUNT = 30;
+
+export function normalizeAutomationCardCount(raw) {
+  if (raw === 'auto' || raw === undefined || raw === null) return 'auto';
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return Math.min(
+      Math.max(Math.round(raw), MIN_AUTOMATION_CARD_COUNT),
+      MAX_AUTOMATION_CARD_COUNT
+    );
+  }
+  return 'auto';
+}
+
 export function sanitizePreferencesInput(raw, ownerId) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('INVALID_PREFERENCES_OBJECT');
@@ -421,6 +435,16 @@ export function sanitizePreferencesInput(raw, ownerId) {
   }
   if (typeof raw.automationBrief === 'string') {
     out.automationBrief = sanitizeAutomationText(raw.automationBrief, 240);
+    validFields += 1;
+  }
+  if (raw.automationCardCount === 'auto') {
+    out.automationCardCount = 'auto';
+    validFields += 1;
+  } else if (
+    typeof raw.automationCardCount === 'number' &&
+    Number.isFinite(raw.automationCardCount)
+  ) {
+    out.automationCardCount = normalizeAutomationCardCount(raw.automationCardCount);
     validFields += 1;
   }
 

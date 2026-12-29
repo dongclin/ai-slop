@@ -86,8 +86,8 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
     );
   });
 
-  // Guards topic + free-text preference editing and Escape dismissal in AutomationSettingsDrawer.
-  it('saves custom automation topic and brief description and closes cleanly', async () => {
+  // Guards topic + cardCount + free-text preference editing and Escape dismissal in AutomationSettingsDrawer.
+  it('saves custom automation topic, card count, and brief description and closes cleanly', async () => {
     const onClose = vi.fn();
     const onSave = vi.fn().mockResolvedValue(true);
 
@@ -96,6 +96,7 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
         open={true}
         topic="AI Engineering"
         brief=""
+        cardCount="auto"
         existingTopics={['System Design']}
         onClose={onClose}
         onSave={onSave}
@@ -105,6 +106,16 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
     const topicInput = screen.getByLabelText('推薦主題標籤');
     expect(topicInput).toHaveValue('AI Engineering');
     expect(topicInput.className).toContain('dark:focus:bg-zinc-900');
+
+    expect(screen.getByRole('button', { name: 'AI 決定' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    fireEvent.click(screen.getByRole('button', { name: '15 張' }));
+    expect(screen.getByRole('button', { name: '15 張' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'System Design' }));
     expect(topicInput).toHaveValue('System Design');
@@ -119,7 +130,8 @@ describe('HomeInboxBanner & AutomationSettingsDrawer', () => {
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(
         'System Design',
-        '優先找觀看次數高的系統架構英文訪談'
+        '優先找觀看次數高的系統架構英文訪談',
+        15
       );
       expect(onClose).toHaveBeenCalledTimes(1);
     });

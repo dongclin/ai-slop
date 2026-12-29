@@ -116,17 +116,45 @@ describe('Daily Automation API & Inbox Lifecycle Security Suite', () => {
       .set('Authorization', 'Bearer wrong-key-wrong-key-wrong-key-wrong-key')
       .expect(401);
 
-    // Owner updates UI automation topic & brief via /api/preferences
+    // Default config exposes cardCount: 'auto' before user customizes it
+    const initialCfg = await request(app)
+      .get('/api/automation/config')
+      .set('Authorization', `Bearer ${AUTOMATION_KEY}`)
+      .expect(200);
+    expect(initialCfg.body.cardCount).toBe('auto');
+
+    // Invalid cardCount-only update -> 400
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({ automationCardCount: 'invalid-value' })
+      .expect(400);
+
+    // Owner updates UI automation topic, brief & cardCount via /api/preferences (out-of-range clamped to 30)
     await request(app)
       .put('/api/preferences')
       .set('Authorization', 'Bearer tok-owner')
       .send({
         automationTopic: 'AI Engineering',
         automationBrief: '優先找高觀看次數的 Agent 架構與實戰英文影片',
+        automationCardCount: 99,
       })
       .expect(200);
 
-    // Automation reads config -> sees updated topic & brief, zero PII (no email/uid)
+    const clampedCfg = await request(app)
+      .get('/api/automation/config')
+      .set('Authorization', `Bearer ${AUTOMATION_KEY}`)
+      .expect(200);
+    expect(clampedCfg.body.cardCount).toBe(30);
+
+    // Owner switches to 15 cards
+    await request(app)
+      .put('/api/preferences')
+      .set('Authorization', 'Bearer tok-owner')
+      .send({ automationCardCount: 15 })
+      .expect(200);
+
+    // Automation reads config -> sees updated topic, brief & cardCount, zero PII (no email/uid)
     const cfgRes = await request(app)
       .get('/api/automation/config')
       .set('Authorization', `Bearer ${AUTOMATION_KEY}`)
@@ -134,6 +162,7 @@ describe('Daily Automation API & Inbox Lifecycle Security Suite', () => {
     expect(cfgRes.body).toEqual({
       topic: 'AI Engineering',
       brief: '優先找高觀看次數的 Agent 架構與實戰英文影片',
+      cardCount: 15,
       knownSourceUrls: [],
       dismissedSourceUrls: [],
       pendingQueue: [],
@@ -175,6 +204,7 @@ describe('Daily Automation API & Inbox Lifecycle Security Suite', () => {
     expect(ownerBoot.body.preferences).toMatchObject({
       automationTopic: 'AI Engineering',
       automationBrief: '優先找高觀看次數的 Agent 架構與實戰英文影片',
+      automationCardCount: 15,
     });
 
     const friendBoot = await request(app)
