@@ -63,6 +63,7 @@ Runs `test` → `typecheck` → `lint:rules` → `build` → `node --check` (`se
 ## 5. Versioning & Two-Stage Cloud Run Deploy
 
 - **SemVer**: Bump `"version"` in `package.json` (`MAJOR` breaking, `MINOR` feature, `PATCH` fix). `vite.config.ts` injects `__APP_VERSION__` into the footer; `preview---*.run.app` hosts show a `preview` badge in the header and neutralize `/registerSW.js`.
+- **Doc sync check (before merging/pushing to `main`)**: Whenever changes affect user-facing capabilities, architecture, stack, or `package.json` version, check whether root `README.md` (version table), `domain-lingo/README.md` (keep copy & Mermaid diagram high-level), and `domain-lingo/AGENTS.md` need updates before landing on `main`.
 - **Never deploy directly to 100% production traffic without user verification**:
   1. Prune devDependencies before upload:
      ```bash
