@@ -34,7 +34,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     expect(screen.getByText(card.scenarioZh)).toBeInTheDocument();
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /首字母提示/ }));
+    fireEvent.click(screen.getByRole('button', { name: /首字母/ }));
     expect(screen.getByText(buildClozeHint(card.answerPhrase))).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('flashcard-surface'));
@@ -286,7 +286,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
 
     // Click correct option
     fireEvent.click(screen.getByRole('button', { name: new RegExp(card.answerPhrase) }));
-    expect(screen.getByText(/答對了/)).toBeInTheDocument();
+    expect(screen.getByText(/答對/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /下一題/ }));
     expect(onSwipe).toHaveBeenCalledWith('got_it', 'quiz');
@@ -350,7 +350,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     expect(overlay).toHaveAttribute('data-swipe-intensity', '1.00');
     const fullRightOpacity = Number(wash.style.opacity);
     expect(fullRightOpacity).toBeGreaterThan(midRightOpacity);
-    expect(screen.getByText('理解 ✓')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByText('熟悉 ✓')).toHaveStyle({ opacity: '1' });
 
     // Drag left: -44px (0.50) -> -88px (1.00)
     fireEvent(surface, makePtr('pointermove', 156));
@@ -363,7 +363,7 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     expect(overlay).toHaveAttribute('data-swipe-feedback', 'left');
     expect(overlay).toHaveAttribute('data-swipe-intensity', '1.00');
     expect(Number(wash.style.opacity)).toBeGreaterThan(midLeftOpacity);
-    expect(screen.getByText('相對不理解 ✕')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByText('不熟 ✕')).toHaveStyle({ opacity: '1' });
 
     fireEvent(surface, makePtr('pointerup', 200));
   });
@@ -446,9 +446,9 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     );
 
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /白話意思提示/ }));
+    fireEvent.click(screen.getByRole('button', { name: /白話/ }));
     expect(screen.getByText(new RegExp(card.plainEn))).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /首字母提示/ }));
+    fireEvent.click(screen.getByRole('button', { name: /首字母/ }));
     expect(screen.getByText(buildClozeHint(card.answerPhrase))).toBeInTheDocument();
   });
 
@@ -739,8 +739,8 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     ).toHaveAttribute('aria-valuenow', '75');
     expect(screen.getByTestId('card-topic-footer')).toHaveTextContent(card.topic);
 
-    // Clicking "顯示挖空句" reveals cloze and marks implicit hint used on swipe
-    fireEvent.click(screen.getByRole('button', { name: /顯示挖空句/ }));
+    // Clicking "挖空" reveals cloze and marks implicit hint used on swipe
+    fireEvent.click(screen.getByRole('button', { name: /挖空/ }));
     expect(screen.getByText(card.clozeEn)).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     expect(onSwipe).toHaveBeenCalledWith('got_it', 'free_recall', { usedHint: true });

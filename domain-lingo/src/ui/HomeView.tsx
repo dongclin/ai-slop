@@ -491,7 +491,7 @@ export function HomeView({
             className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium text-stone-500 transition hover:bg-stone-200/60 hover:text-zinc-800 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
           >
             <Download className="h-3.5 w-3.5" />
-            匯出目前詞庫（JSON）
+            匯出 JSON
           </button>
         </div>
       )}
@@ -503,7 +503,7 @@ export function HomeView({
         } border-t border-stone-200/70 pt-3 text-center text-[10px] leading-relaxed text-stone-400 dark:border-zinc-800 dark:text-zinc-500`}
       >
         <p>
-          影片片段透過 YouTube 隱私強化播放器內嵌，僅供個人語言學習筆記使用，請尊重原創作者著作權。
+          內嵌 YouTube 播放器，僅供個人學習筆記。
         </p>
         <p className="mt-1 flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
           <a

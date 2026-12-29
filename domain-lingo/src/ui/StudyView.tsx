@@ -392,7 +392,7 @@ export function StudyView({
             </div>
             <h2 className="text-xl font-bold text-zinc-900 dark:text-zinc-100">這輪刷完了！</h2>
             <p className="mt-2 text-sm text-stone-600 dark:text-zinc-400">
-              已依據每張卡的熟練權重與趨勢更新下次派發方式與排程。
+              複習排程已更新
             </p>
             <div className="mt-6 flex w-full flex-col gap-2.5">
               <button
@@ -401,14 +401,14 @@ export function StudyView({
                 className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-zinc-900 px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-zinc-800 active:scale-[0.98] dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 <RotateCcw className="h-4 w-4" />
-                再刷一次這組卡包
+                再刷一輪
               </button>
               <button
                 type="button"
                 onClick={onBack}
                 className="inline-flex w-full items-center justify-center rounded-2xl border border-stone-200 bg-stone-50 px-5 py-3 text-sm font-semibold text-zinc-700 transition hover:bg-stone-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
               >
-                回到主題首頁
+                回首頁
               </button>
             </div>
           </div>
@@ -418,7 +418,7 @@ export function StudyView({
       {/* Whisper-light Gesture Cue (No Cluttered Bottom Buttons) */}
       {currentCard && !isQuizSurface && (
         <footer className="relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400 dark:text-zinc-500">
-          ← 相對不理解 · 點卡翻面 · 相對理解 →
+          ← 不熟 · 翻面 · 熟悉 →
         </footer>
       )}
     </div>

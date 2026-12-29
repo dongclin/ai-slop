@@ -152,7 +152,7 @@ export function SwipeCardRecallFront({
       <div>
         {freeRecall && !clozeRevealed && (
           <p className="mb-1.5 text-[11px] font-bold tracking-wider text-emerald-700/85 dark:text-emerald-400/85">
-            純情境提取
+            純情境
           </p>
         )}
         <h2 className="text-xl leading-snug font-bold text-zinc-900 dark:text-zinc-100">
@@ -172,8 +172,8 @@ export function SwipeCardRecallFront({
       <div className="space-y-2">
         {hintLevel >= 1 && card.plainEn && (
           <div className="rounded-xl bg-stone-100/90 px-3.5 py-2 text-xs font-medium text-stone-700 dark:bg-zinc-800 dark:text-zinc-200">
-            <span className="font-semibold text-stone-500 dark:text-zinc-400">白話線索：</span>
-            ≈ {card.plainEn}
+            <span className="font-semibold text-stone-500 dark:text-zinc-400">白話：</span>
+            {card.plainEn}
           </div>
         )}
 
@@ -192,7 +192,7 @@ export function SwipeCardRecallFront({
               className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-600 transition hover:bg-stone-50 active:scale-95 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               <Lightbulb className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              顯示挖空句
+              挖空
             </button>
           )}
 
@@ -203,7 +203,7 @@ export function SwipeCardRecallFront({
               className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-600 transition hover:bg-stone-50 active:scale-95 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               <Lightbulb className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              白話意思提示
+              白話
             </button>
           )}
 
@@ -214,7 +214,7 @@ export function SwipeCardRecallFront({
               className="inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-600 transition hover:bg-stone-50 active:scale-95 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
             >
               <Lightbulb className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
-              首字母提示
+              首字母
             </button>
           )}
 
@@ -249,9 +249,6 @@ export function SwipeCardBack({
   return (
     <div className="relative z-20 my-4 flex flex-1 flex-col justify-center gap-4">
       <div>
-        <p className="mb-1 text-xs font-semibold tracking-wider text-emerald-700 uppercase dark:text-emerald-400">
-          ✨ 領域內行講法
-        </p>
         <div className="mb-3 inline-block rounded-xl bg-[#EEF3FA] px-3 py-1.5 text-lg font-bold text-[#1E3A5F] dark:bg-sky-950/80 dark:text-sky-200">
           {card.answerPhrase}
         </div>
@@ -275,7 +272,7 @@ export function SwipeCardBack({
           {card.plainEn && (
             <div className="rounded-xl bg-stone-50/90 px-3.5 py-2.5 dark:bg-zinc-800/70">
               <p className="text-[11px] font-semibold text-stone-500 dark:text-zinc-400">
-                🆚 一般直譯講法
+                一般講法
               </p>
               <p className="mt-0.5 text-sm text-stone-700 line-through decoration-stone-400/70 dark:text-zinc-300 dark:decoration-zinc-500">
                 {card.plainEn}
@@ -286,7 +283,7 @@ export function SwipeCardBack({
           {card.nuanceZh && (
             <div className="rounded-xl bg-amber-50/75 px-3.5 py-2.5 dark:bg-amber-950/35">
               <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                💡 語氣與使用時機
+                語氣與用法
               </p>
               <p className="mt-0.5 text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">
                 {card.nuanceZh}
@@ -295,7 +292,7 @@ export function SwipeCardBack({
           )}
 
           <p className="truncate pt-0.5 text-xs text-stone-500 dark:text-zinc-400">
-            📌 {card.sourceTitle}
+            {card.sourceTitle}
           </p>
         </div>
       )}

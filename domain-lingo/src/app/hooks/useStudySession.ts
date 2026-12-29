@@ -225,10 +225,10 @@ export function useStudySession({
       if (outcome === 'got_it') {
         setSessionCompleted((c) => c + 1);
         showUndoToast(
-          meta?.usedHint ? '已記錄「理解（含提示）」' : '已記錄「相對理解」'
+          meta?.usedHint ? '已熟悉（含提示）' : '已熟悉'
         );
       } else {
-        showUndoToast('已記錄「相對不理解」，稍後再派發');
+        showUndoToast('待重練');
       }
 
       if (!activeUser) return;

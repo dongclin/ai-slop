@@ -150,7 +150,7 @@ export function SwipeCard({
             : 'border-emerald-600 bg-emerald-50/95 text-emerald-800 dark:bg-emerald-950/95 dark:text-emerald-200'
         }`}
       >
-        理解 ✓
+        熟悉 ✓
       </div>
       <div
         aria-hidden="true"
@@ -164,7 +164,7 @@ export function SwipeCard({
             : 'border-red-500 bg-red-50/95 text-red-700 dark:bg-red-950/95 dark:text-red-200'
         }`}
       >
-        相對不理解 ✕
+        不熟 ✕
       </div>
 
       {/* Card Meta Top */}

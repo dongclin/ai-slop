@@ -102,7 +102,7 @@ export function HomeHeroCard({
               className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
-              新增學習教材
+              新增教材
             </button>
           ) : (
             <button
@@ -125,7 +125,7 @@ export function HomeHeroCard({
       {(activeSource !== 'ALL' || activeTopic !== 'ALL') && (
         <div className="mb-3 flex items-center justify-between gap-2 rounded-xl bg-emerald-500/15 px-3 py-1.5 text-[11px] font-semibold text-emerald-300 ring-1 ring-emerald-500/30">
           <span className="truncate">
-            🎯 目前篩選：{activeSource !== 'ALL' ? activeSource : activeTopic}
+            篩選：{activeSource !== 'ALL' ? activeSource : activeTopic}
           </span>
           <button
             type="button"
@@ -137,18 +137,13 @@ export function HomeHeroCard({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className="text-xs font-medium text-zinc-400">
-            依熟練權重與趨勢・自動派發題型
-          </p>
-          <p className="mt-1 text-3xl font-extrabold tracking-tight">
-            {dueCount}
-            <span className="ml-1.5 text-sm font-medium text-zinc-400">
-              張待複習
-            </span>
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-3xl font-extrabold tracking-tight">
+          {dueCount}
+          <span className="ml-1.5 text-sm font-medium text-zinc-400">
+            張待複習
+          </span>
+        </p>
         <div className="rounded-full bg-zinc-800 p-1">
           <ModeToggle mode={displayMode} onChange={onToggleDisplayMode} />
         </div>
