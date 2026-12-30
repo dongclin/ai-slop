@@ -311,23 +311,25 @@ export function StudyView({
         </div>
       )}
 
-      {/* Undo Quick Toast */}
-      {undoToast && canUndo && (
-        <div
-          role="status"
-          className="relative z-10 mb-3 flex items-center justify-between rounded-2xl bg-zinc-900 px-3.5 py-2 text-xs text-white shadow-sm dark:border dark:border-zinc-700 dark:bg-zinc-800"
-        >
-          <span>{undoToast}</span>
-          <button
-            type="button"
-            onClick={onUndo}
-            className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-bold text-amber-300 hover:bg-white/25"
+      {/* Floating Undo Quick Toast (zero layout shift when appearing/dismissing) */}
+      <div className="relative z-30 h-0 w-full">
+        {undoToast && canUndo && (
+          <div
+            role="status"
+            className="pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between rounded-2xl bg-zinc-900/95 px-3.5 py-2 text-xs text-white shadow-lg backdrop-blur-md dark:border dark:border-zinc-700/90 dark:bg-zinc-800/95"
           >
-            <Undo2 className="h-3 w-3" />
-            復原
-          </button>
-        </div>
-      )}
+            <span>{undoToast}</span>
+            <button
+              type="button"
+              onClick={onUndo}
+              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-bold text-amber-300 hover:bg-white/25"
+            >
+              <Undo2 className="h-3 w-3" />
+              復原
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Card Stack Stage */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center">
