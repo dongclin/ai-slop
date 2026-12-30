@@ -779,4 +779,73 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     fireEvent.click(screen.getByRole('button', { name: '復原' }));
     expect(onUndo).toHaveBeenCalledTimes(1);
   });
+
+  // Guards against 4-choice options re-shuffling mid-question when undoToast auto-dismisses or parent re-renders with a fresh allCards array reference.
+  it('keeps 4-choice quiz option order stable when undoToast clears or allCards gets a new array reference', () => {
+    let phase = 1;
+    const rngSpy = vi.spyOn(Math, 'random').mockImplementation(() => (phase === 1 ? 0.05 : 0.95));
+
+    try {
+      const { rerender } = render(
+        <StudyView
+          queue={[SEED_CARDS[0]]}
+          allCards={[...SEED_CARDS]}
+          turnNonce={1}
+          completedCount={1}
+          totalCount={4}
+          displayMode="detail"
+          studyMode="quiz"
+          speechRate={1.0}
+          speechSupported={false}
+          canUndo={true}
+          undoToast="已熟悉"
+          onBack={vi.fn()}
+          onToggleDisplayMode={vi.fn()}
+          onToggleSpeechRate={vi.fn()}
+          onSwipe={vi.fn()}
+          onUndo={vi.fn()}
+          onSpeak={vi.fn()}
+          onRestart={vi.fn()}
+        />
+      );
+
+      const getOptionOrder = () =>
+        screen
+          .getAllByRole('button')
+          .filter((btn) => /^[A-D]/.test(btn.textContent?.trim() ?? ''))
+          .map((btn) => btn.textContent?.trim());
+
+      const initialOrder = getOptionOrder();
+      expect(initialOrder).toHaveLength(4);
+
+      // Flip RNG phase and simulate undoToast auto-dismissing + App passing a fresh array reference for allCards
+      phase = 2;
+      rerender(
+        <StudyView
+          queue={[SEED_CARDS[0]]}
+          allCards={[...SEED_CARDS]}
+          turnNonce={1}
+          completedCount={1}
+          totalCount={4}
+          displayMode="detail"
+          studyMode="quiz"
+          speechRate={1.0}
+          speechSupported={false}
+          canUndo={true}
+          undoToast={null}
+          onBack={vi.fn()}
+          onToggleDisplayMode={vi.fn()}
+          onToggleSpeechRate={vi.fn()}
+          onSwipe={vi.fn()}
+          onUndo={vi.fn()}
+          onSpeak={vi.fn()}
+          onRestart={vi.fn()}
+        />
+      );
+
+      expect(getOptionOrder()).toEqual(initialOrder);
+    } finally {
+      rngSpy.mockRestore();
+    }
+  });
 });

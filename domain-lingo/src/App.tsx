@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useStudyApp } from './app/useStudyApp';
 import {
   getActiveLocalDevPersonaId,
@@ -55,7 +55,10 @@ export function App() {
   const { theme, toggleTheme } = useTheme();
   const localPlayer = isLocalPlayerMode();
   const showAutomation = !localPlayer && app.automationEnabled;
-  const libraryCards = app.cards.filter((c) => c.status !== 'inbox');
+  const libraryCards = useMemo(
+    () => app.cards.filter((c) => c.status !== 'inbox'),
+    [app.cards]
+  );
   const totalActiveCount = app.languageFilteredCards.filter(
     (c) => c.status === 'active'
   ).length;

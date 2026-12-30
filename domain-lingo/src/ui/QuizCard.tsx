@@ -5,7 +5,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import {
   extractPrimaryPhrase,
   formatQuizClozeDisplay,
@@ -45,15 +45,20 @@ export function QuizCard({
   onToggleSpeechRate: () => void;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [quizState, setQuizState] = useState(() => ({
+    cardId: card.id,
+    question: generateQuizQuestion(card, pool),
+  }));
 
-  const question = useMemo(
-    () => generateQuizQuestion(card, pool),
-    [card, pool]
-  );
-
-  useEffect(() => {
+  if (quizState.cardId !== card.id) {
+    setQuizState({
+      cardId: card.id,
+      question: generateQuizQuestion(card, pool),
+    });
     setSelectedId(null);
-  }, [card.id]);
+  }
+
+  const { question } = quizState;
 
   const selectedOption = question.options.find((o) => o.id === selectedId);
   const answered = selectedOption !== undefined;
