@@ -311,26 +311,6 @@ export function StudyView({
         </div>
       )}
 
-      {/* Floating Undo Quick Toast (zero layout shift when appearing/dismissing) */}
-      <div className="relative z-30 h-0 w-full">
-        {undoToast && canUndo && (
-          <div
-            role="status"
-            className="pointer-events-auto absolute inset-x-0 top-0 flex items-center justify-between rounded-2xl bg-zinc-900/95 px-3.5 py-2 text-xs text-white shadow-lg backdrop-blur-md dark:border dark:border-zinc-700/90 dark:bg-zinc-800/95"
-          >
-            <span>{undoToast}</span>
-            <button
-              type="button"
-              onClick={onUndo}
-              className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 font-bold text-amber-300 hover:bg-white/25"
-            >
-              <Undo2 className="h-3 w-3" />
-              復原
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Card Stack Stage */}
       <main className="relative z-10 flex flex-1 flex-col items-center justify-center">
         {currentCard ? (
@@ -419,9 +399,34 @@ export function StudyView({
 
       {/* Whisper-light Gesture Cue (No Cluttered Bottom Buttons) */}
       {currentCard && !isQuizSurface && (
-        <footer className="relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400 dark:text-zinc-500">
+        <footer
+          className={`relative z-10 mt-4 pb-1 text-center text-[11px] font-medium text-stone-400 transition-opacity duration-200 dark:text-zinc-500 ${
+            undoToast && canUndo ? 'opacity-0' : 'opacity-100'
+          }`}
+        >
           ← 不熟 · 翻面 · 熟悉 →
         </footer>
+      )}
+
+      {/* Compact Translucent Bottom Undo Pill (thumb zone, zero layout shift, zero card collision) */}
+      {undoToast && canUndo && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <div
+            role="status"
+            className="pointer-events-auto inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-zinc-900/70 px-3.5 py-1.5 text-xs text-zinc-100 shadow-lg backdrop-blur-md dark:border-zinc-700/70 dark:bg-zinc-800/70"
+          >
+            <span className="font-medium">{undoToast}</span>
+            <span aria-hidden="true" className="h-3 w-px bg-white/20" />
+            <button
+              type="button"
+              onClick={onUndo}
+              className="inline-flex items-center gap-1 font-bold text-amber-300 transition hover:text-amber-200 active:scale-95"
+            >
+              <Undo2 className="h-3 w-3" />
+              復原
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

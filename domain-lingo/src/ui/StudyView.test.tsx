@@ -746,8 +746,8 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
     expect(onSwipe).toHaveBeenCalledWith('got_it', 'free_recall', { usedHint: true });
   });
 
-  // Guards against vertical card jump (CLS) when the Undo toast appears and auto-dismisses after each swipe.
-  it('renders the undo toast as a floating overlay with zero layout shift', () => {
+  // Guards against vertical card jump (CLS) and card collision by floating the Undo toast as a compact bottom pill overlay.
+  it('renders the undo toast as a compact translucent bottom pill overlay with zero layout shift', () => {
     const onUndo = vi.fn();
     render(
       <StudyView
@@ -771,8 +771,10 @@ describe('StudyView output-first interaction & Compact/Detail toggle', () => {
 
     const toast = screen.getByRole('status');
     expect(toast).toHaveTextContent('已熟悉');
-    expect(toast.className).toContain('absolute');
-    expect(toast.parentElement?.className).toContain('h-0');
+    expect(toast.className).toContain('rounded-full');
+    expect(toast.className).toContain('inline-flex');
+    expect(toast.parentElement?.className).toContain('fixed');
+    expect(toast.parentElement?.className).toContain('bottom-0');
 
     fireEvent.click(screen.getByRole('button', { name: '復原' }));
     expect(onUndo).toHaveBeenCalledTimes(1);
